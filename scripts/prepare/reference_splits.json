@@ -1,0 +1,60 @@
+{
+  "BEHAVE": {
+    "train": {
+      "count": 22838,
+      "num_points": 1000,
+      "source_sha256": "a41d2f7f4a0d0e193571b4bdde75040f64223d2a960cd6246f1c3d180b65d5ee",
+      "ordered_rows_sha256": "e6286ff1920c61bcae42e56e4a90f03299429abfeb20785afd0a094dac9d5f46",
+      "array_sha256": {
+        "sensor_points": "cff688ce926fdd5eb4c3a62ffae7dc87c0c32d0909f0f5f03d8970398684a0a5",
+        "sensor_centers": "48a704992dac440949b454eb86f06e90fd4b2e165f9bc8f3c12029e0e529e9ca",
+        "sensor_radii": "ea2754e00350d790d87575f119e50c17a63daa29a1c5ff8db73ab4e0bba046fb"
+      }
+    },
+    "test": {
+      "count": 9179,
+      "num_points": 1000,
+      "source_sha256": "67465c1e5867a6b2cdb819e1b2e3ba5bc57d40af347891d46a1046dadbfc93d4",
+      "ordered_rows_sha256": "79bbc594b5b3268c9a0d67a9c63f63c69be0d15b2ab653d6d3ed202d484a058d",
+      "array_sha256": {
+        "sensor_points": "9b75ee2436e268576da0993eea681e2668a2feeeecfb1051ed5ae1629dbdcb12",
+        "sensor_centers": "243f567d892cbced39ecba038bfda2f23650c00fb536bee096f55cfc5562a13d",
+        "sensor_radii": "73b75b5b06fc6440fc24da37d66d194317e3af86d2de61566b7915c3c81fdfef"
+      }
+    }
+  },
+  "SLOPER4D": {
+    "train": {
+      "count": 22840,
+      "num_points": 2000,
+      "source_sha256": "cebf3fc69debbbada6f3d611f7bf648fda61854ed802a5705304515977fc6248",
+      "ordered_rows_sha256": "bd49dd5e79b1a4a9ed5aba27e5fa13da3055005add9dc4d91f7db9062783c1b7",
+      "array_sha256": {
+        "sensor_points": "b1ae905409358cf9c5fdfa284b4b03c02feaede2b0a7e763a019fd51b00abd96",
+        "sensor_centers": "57fa84dfe5ad95ab5eaab52f5f8f43cc3b996d551c33457321a82a0a82440107",
+        "sensor_radii": "80ebc657597251018d4aafc1514e98c09c249303d6dca85553766d58bdfaa039",
+        "pose": "314f944bfa7f0ebab5a7a5d5440451e75cfead2327e046df2a1e1c62092fb7e4",
+        "betas": "a08ace2b4c057c9a740e7c02d44117efb715598ef57d7335feeda13c10ed027a",
+        "trans": "bb91444c63ea598e9608f2581b829b9863247d5bd0ac5a7bbc03af02df64c78a",
+        "genders": "dd83a1eca99fbcc344ffc5e8dfe507c2e30612357140ef2da230df44b2b190b9",
+        "sshmr_gt_joints": "09092ba91cc82b904aa5ddcbba261bc8b3cce9bd400818e031d941bc43d74fab"
+      }
+    },
+    "test": {
+      "count": 9788,
+      "num_points": 2000,
+      "source_sha256": "e1aa9474517e3d4c7ff7cb2740ce669cc1bf95c62a19b6892a8057f4d28821e0",
+      "ordered_rows_sha256": "2d90ac0dc47a012ce38623e51d2e61d72000a812418e5482aee58e2de8242ff0",
+      "array_sha256": {
+        "sensor_points": "deeedbac436decf3434441cc5fcd87fe47bcaab6156dc9e227d3b03be312ec4e",
+        "sensor_centers": "dc19b1aeabac2bfd30338545d6a00f11149a10ed3f58e198a061ff78a632f4a4",
+        "sensor_radii": "1a066de0489dbc38f42e54d21472282eaa666f37f4744cd0cfea04347d61ba48",
+        "pose": "a6408eced33f486168f2cdffbf4cfb1c2c70b912e32c5114332dfccfc180c5e3",
+        "betas": "50e63b133139fe190e173a52c49b5048e33b60a7f7984fd2f947ad6c162666e2",
+        "trans": "8ad7b127499b63b52975160c14bde0039dde36020fcdcb1422d4c08159f731ba",
+        "genders": "78be0f91d337a0a4461021c1800af23b81a8bf043a08702bb17d1ca8765bd845",
+        "sshmr_gt_joints": "4ec96c5d4b813fcc6c1e5b72299dc74d00a263ed05e7f5b5aed70199b30188d0"
+      }
+    }
+  }
+}

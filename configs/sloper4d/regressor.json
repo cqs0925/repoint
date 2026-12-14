@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "model_config": {
+    "width": 256,
+    "hidden_dim": 512,
+    "dropout": 0
+  },
+  "data": {
+    "cache_dir": "../../data/sloper4d/clean"
+  },
+  "training": {
+    "epochs": 60,
+    "batch_size": 64,
+    "lr": 0.001,
+    "warmup_epochs": 2,
+    "min_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "grad_clip": 1,
+    "precision": "fp32",
+    "num_workers": 4,
+    "seed": 17,
+    "probe_samples": 128,
+    "probe_every_epochs": 5,
+    "checkpoint_every_steps": 1000,
+    "log_every_steps": 100
+  },
+  "loss": {
+    "vertex": 1,
+    "joint": 1,
+    "body_rotation": 0.05,
+    "hand_rotation": 0.0005,
+    "beta": 0.001
+  },
+  "regressor_input_normalization": "own_cloud"
+}

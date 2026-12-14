@@ -1,0 +1,34 @@
+{
+  "version": "smpl-pose-array-degradation-v2",
+  "mode": "pose_array",
+  "global_seed": 42,
+  "raw_point_count_range": [
+    300,
+    500
+  ],
+  "num_points": 300,
+  "input_candidate_count": 2048,
+  "input_candidate_seed": 17,
+  "grid_spacing_m": [
+    0.1,
+    0.15
+  ],
+  "radial_spread_m": [
+    0.25,
+    0.5
+  ],
+  "radial_scale": [
+    1.1,
+    1.5
+  ],
+  "axial_jitter_m": 0.0,
+  "grid_jitter_fraction": 0.0,
+  "coordinate_protocol": "source_frame_v1",
+  "normalization": "shared_all_raw_observation_center_and_radius",
+  "matching": "deterministic_squared_distance_hungarian",
+  "training_subsampling": "uniform_without_replacement",
+  "visibility": "full_body_candidates",
+  "description": "Pose-following local lattices around torso and limbs; synthetic geometric augmentation, not a calibrated radar simulator.",
+  "random_grid_rotation": false,
+  "random_grid_phase": false
+}

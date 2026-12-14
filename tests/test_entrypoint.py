@@ -1,0 +1,37 @@
+"""Keep public commands paired with the released artifacts and runnable recipes."""
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import run
+
+
+class EntryPointTests(unittest.TestCase):
+    def dispatch(self, *args):
+        # execve replaces the process on success.
+        with patch.object(run, "execute", side_effect=SystemExit) as execute:
+            with self.assertRaises(SystemExit):
+                run.main(list(args))
+        module, options = execute.call_args.args
+        return module, [str(option) for option in options]
+
+    def test_test_uses_the_dataset_checkpoint_pair(self):
+        for dataset in run.DATASETS:
+            with self.subTest(dataset=dataset):
+                module, options = self.dispatch("test", dataset, "--max-samples", "1")
+                self.assertEqual(module, "unipoint.evaluation." + ("behave" if dataset == "behave" else "native"))
+                for flag, filename in [("--unipoint-checkpoint", "bridge.pt"), ("--regressor-checkpoint", "regressor.pt")]:
+                    self.assertEqual(options[options.index(flag) + 1], str(run.ROOT / "checkpoints" / dataset / filename))
+                self.assertEqual(options[-2:], ["--max-samples", "1"])
+
+    def test_ablation_and_pretraining_recipes_exist(self):
+        for cmd, names in (("ablate", run.ABLATIONS), ("pretrain", ["pt004", "pt015"])):
+            for name in names:
+                with self.subTest(cmd=cmd, name=name):
+                    module, options = self.dispatch(cmd, name)
+                    self.assertEqual(module, "unipoint.training.bridge")
+                    self.assertTrue(Path(options[options.index("--config") + 1]).is_file())
+
+    def test_matching_cache_options_are_forwarded(self):
+        flags = ["--parent", "in", "--mode", "random_permutation", "--output", "out"]
+        self.assertEqual(self.dispatch("prepare-matching", *flags), ("scripts.prepare.matching", flags))

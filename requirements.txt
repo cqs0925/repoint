@@ -1,0 +1,8 @@
+# Reference environment: CPython 3.10 on Linux.
+torch==2.6.0
+numpy==1.23.5
+scipy==1.15.3
+matplotlib==3.7.5
+smplx==0.1.28
+lmdb>=1.4,<3
+msgpack>=1.0,<2

@@ -1,0 +1,64 @@
+"""Match released regressors to an independently prepared copy of their data."""
+
+from pathlib import Path
+
+import numpy as np
+
+from unipoint.datasets.native import sha256_file
+
+
+def validate_regressor_cache(regressor, cache):
+    metadata = cache.metadata
+    if not np.array_equal(regressor["vertex_indices"], cache.vertex_indices):
+        raise ValueError("Regressor and cache have different body vertex IDs")
+    release = regressor.get("release_cache_identity")
+    if release is None:
+        train = regressor["train_data_signature"]
+        if (train["cache_metadata_sha256"] != cache.identity["cache_metadata_sha256"]
+                or train["source_sha256"] != metadata["splits"]["train"]["source_sha256"]):
+            raise ValueError("The regressor requires its original preparation cache")
+        return
+
+    if (release["dataset"] != metadata["dataset"] or release["num_points"] != metadata["num_points"]
+            or set(release["splits"]) != set(metadata["splits"])):
+        raise ValueError("Dataset, point budget or split set differs from this released regressor")
+    body = metadata["body_model"]
+    if (body["type"] != release["body_model"]["type"]
+            or {k: v["sha256"] for k, v in body["assets"].items()} != release["body_model"]["assets"]):
+        raise ValueError("Body assets differ from those used to train the regressor")
+    source_projection = body.get("sampling_projection", {}).get("source_sha256")
+    if source_projection != release["body_model"].get("projection_source_sha256"):
+        raise ValueError("Sampling topology transfer differs from the training cache")
+    m4 = metadata["dataset"] == "M4Human"
+    if m4:
+        split, fusion = metadata["split_protocol"], metadata["temporal_fusion"]
+        if (metadata["source_manifest"]["index_file"]["sha256"] != release["index_sha256"]
+                or split["scale"] != "p1" or split["scheme"] != "s2"
+                or split["action_ids"] != list(range(36, 51))
+                or fusion["offsets"] != [-1, 0, 1] or fusion["center_stride"] != 2):
+            raise ValueError("Expected the released P3/S2 temporal3 stride2 protocol")
+    for name, expected in release["splits"].items():
+        info = metadata["splits"][name]
+        if expected["count"] != info["count"]:
+            raise ValueError(f"Unexpected {name} split size")
+        # M4Human's historical source hash incorporates absolute LMDB paths and mtimes.
+        if not m4 and expected["source_sha256"] != info["source_sha256"]:
+            from scripts.prepare.split_identity import verify_reference_split
+            if not verify_reference_split(cache, name, expected["source_sha256"]):
+                raise ValueError(f"Unexpected {name} source data")
+        for field in ("source_indices", "indicators", "temporal_window_frame_ids"):
+            digest = expected.get(field + "_sha256")
+            if digest and sha256_file(Path(cache.root) / info[field + "_file"]) != digest:
+                raise ValueError(f"Unexpected {name} {field} sequence")
+
+
+def validate_native_body(regressor_body, body):
+    # Asset paths belong to the local preparation. Coordinate conventions and
+    # the sampled topology belong to the checkpoint and must agree globally.
+    for field in ("type", "joint_indices", "joint_definition", "target_frame_transform",
+                  "pose_joint_count", "vertex_count", "genders", "pose_representation"):
+        if regressor_body.get(field) != body.get(field):
+            raise ValueError(f"Native body convention differs for {field}")
+    for field in ("input_vertex_count", "output_vertex_count", "source_sha256"):
+        if regressor_body.get("sampling_projection", {}).get(field) != body.get("sampling_projection", {}).get(field):
+            raise ValueError(f"Native sampling projection differs for {field}")
