@@ -21,6 +21,7 @@ import time
 import numpy as np
 import torch
 
+from repoint.formats import checkpoint_identity, format_name
 from repoint.datasets.behave import load_fit_records
 from repoint.datasets.paired import sensor_endpoint
 from repoint.evaluation.body_metrics import body_errors
@@ -52,12 +53,8 @@ def atomic_json(path: Path, value: dict) -> None:
 def evaluation_digest(path, expected):
     if path.exists():
         saved = json.loads(path.read_text())
-        if saved != expected:
-            historical = dict(expected)
-            for suffix in ("checkpoint", "checkpoint_sha256"):
-                historical["unipoint_" + suffix] = historical.pop("repoint_" + suffix)
-            if saved != historical:
-                raise ValueError("Output directory contains a different evaluation identity")
+        if checkpoint_identity(saved) != expected:
+            raise ValueError("Output directory contains a different evaluation identity")
     else:
         saved = expected
         atomic_json(path, saved)
@@ -66,10 +63,15 @@ def evaluation_digest(path, expected):
 
 
 def evaluation_args(argv):
-    """Normalize the checkpoint flag accepted by the original evaluation CLI."""
-    old = "--unipoint-checkpoint"
-    return [arg.replace(old, "--repoint-checkpoint", 1) if arg == old or arg.startswith(old + "=") else arg
-            for arg in (sys.argv[1:] if argv is None else argv)]
+    """Accept the project namespace used by older evaluation commands."""
+    result = []
+    for arg in (sys.argv[1:] if argv is None else argv):
+        flag, separator, value = arg.partition("=")
+        if flag.startswith("--") and format_name(flag[2:]) == "repoint-checkpoint":
+            arg = "--repoint-checkpoint" + separator + value
+        result.append(arg)
+    return result
+
 
 
 def parameter_digest(record: dict) -> str:

@@ -1,1 +1,1 @@
-"""可视化。"""
+"""Rendering and training summaries."""

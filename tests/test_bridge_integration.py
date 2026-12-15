@@ -73,7 +73,7 @@ class BridgeIntegrationTests(unittest.TestCase):
         return checkpoint, path
 
     def test_evaluator_resumes_original_checkpoint_identity_without_rewriting_it(self):
-        previous = {"unipoint_checkpoint": "/checkpoints/bridge.pt", "unipoint_checkpoint_sha256": "abc",
+        previous = {"examplepoint_checkpoint": "/checkpoints/bridge.pt", "examplepoint_checkpoint_sha256": "abc",
                     "samples": 32, "protocol": {"steps": 50}}
         expected = {"repoint_checkpoint": "/checkpoints/bridge.pt", "repoint_checkpoint_sha256": "abc",
                     "samples": 32, "protocol": {"steps": 50}}
@@ -100,7 +100,12 @@ class BridgeIntegrationTests(unittest.TestCase):
         new_digest = evaluate_smplh.evaluation_digest(path, expected)
         self.assertEqual(json.loads(path.read_text()), expected)
         self.assertNotEqual(new_digest, digest)
-        self.assertEqual(evaluate_smplh.evaluation_args(["--unipoint-checkpoint=old.pt"]),
+        mixed = {**previous, "repoint_checkpoint": "/other.pt"}
+        path.write_text(json.dumps(mixed))
+        with self.assertRaisesRegex(ValueError, "Conflicting Bridge checkpoint fields"):
+            evaluate_smplh.evaluation_digest(path, expected)
+
+        self.assertEqual(evaluate_smplh.evaluation_args(["--examplepoint-checkpoint=old.pt"]),
                          ["--repoint-checkpoint=old.pt"])
 
     def test_process_factory_rejects_legacy_and_loads_strict_bridge_weights(self):

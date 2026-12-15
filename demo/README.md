@@ -10,3 +10,17 @@ python run.py infer behave --input demo/observed.npy --output runs/demo/restored
 ```
 
 Rebuild the input with `python demo/make_input.py` from the repository root.
+
+## Rebuild the diffusion viewer
+
+The viewer uses a depth observation simulated from an original SMPL pose. Its 51 frames show that observation, followed by each update of the released BEHAVE Bridge with seed 23. The model and mesh share one normalization and camera view. The renderer uses Pillow with WebP support.
+
+From the repository root, supply your neutral SMPL model and the trained checkpoint.
+
+```bash
+python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl \
+  --checkpoint checkpoints/behave/bridge.pt --output docs/demo
+python -m http.server 8000 --directory docs
+```
+
+Open [the local viewer](http://localhost:8000/demo/) to scrub through the generated frames.

@@ -1,0 +1,211 @@
+{
+  "steps": 50,
+  "width": 720,
+  "height": 480,
+  "frames": [
+    {
+      "step": 0,
+      "file": "step-000.webp"
+    },
+    {
+      "step": 1,
+      "file": "step-001.webp"
+    },
+    {
+      "step": 2,
+      "file": "step-002.webp"
+    },
+    {
+      "step": 3,
+      "file": "step-003.webp"
+    },
+    {
+      "step": 4,
+      "file": "step-004.webp"
+    },
+    {
+      "step": 5,
+      "file": "step-005.webp"
+    },
+    {
+      "step": 6,
+      "file": "step-006.webp"
+    },
+    {
+      "step": 7,
+      "file": "step-007.webp"
+    },
+    {
+      "step": 8,
+      "file": "step-008.webp"
+    },
+    {
+      "step": 9,
+      "file": "step-009.webp"
+    },
+    {
+      "step": 10,
+      "file": "step-010.webp"
+    },
+    {
+      "step": 11,
+      "file": "step-011.webp"
+    },
+    {
+      "step": 12,
+      "file": "step-012.webp"
+    },
+    {
+      "step": 13,
+      "file": "step-013.webp"
+    },
+    {
+      "step": 14,
+      "file": "step-014.webp"
+    },
+    {
+      "step": 15,
+      "file": "step-015.webp"
+    },
+    {
+      "step": 16,
+      "file": "step-016.webp"
+    },
+    {
+      "step": 17,
+      "file": "step-017.webp"
+    },
+    {
+      "step": 18,
+      "file": "step-018.webp"
+    },
+    {
+      "step": 19,
+      "file": "step-019.webp"
+    },
+    {
+      "step": 20,
+      "file": "step-020.webp"
+    },
+    {
+      "step": 21,
+      "file": "step-021.webp"
+    },
+    {
+      "step": 22,
+      "file": "step-022.webp"
+    },
+    {
+      "step": 23,
+      "file": "step-023.webp"
+    },
+    {
+      "step": 24,
+      "file": "step-024.webp"
+    },
+    {
+      "step": 25,
+      "file": "step-025.webp"
+    },
+    {
+      "step": 26,
+      "file": "step-026.webp"
+    },
+    {
+      "step": 27,
+      "file": "step-027.webp"
+    },
+    {
+      "step": 28,
+      "file": "step-028.webp"
+    },
+    {
+      "step": 29,
+      "file": "step-029.webp"
+    },
+    {
+      "step": 30,
+      "file": "step-030.webp"
+    },
+    {
+      "step": 31,
+      "file": "step-031.webp"
+    },
+    {
+      "step": 32,
+      "file": "step-032.webp"
+    },
+    {
+      "step": 33,
+      "file": "step-033.webp"
+    },
+    {
+      "step": 34,
+      "file": "step-034.webp"
+    },
+    {
+      "step": 35,
+      "file": "step-035.webp"
+    },
+    {
+      "step": 36,
+      "file": "step-036.webp"
+    },
+    {
+      "step": 37,
+      "file": "step-037.webp"
+    },
+    {
+      "step": 38,
+      "file": "step-038.webp"
+    },
+    {
+      "step": 39,
+      "file": "step-039.webp"
+    },
+    {
+      "step": 40,
+      "file": "step-040.webp"
+    },
+    {
+      "step": 41,
+      "file": "step-041.webp"
+    },
+    {
+      "step": 42,
+      "file": "step-042.webp"
+    },
+    {
+      "step": 43,
+      "file": "step-043.webp"
+    },
+    {
+      "step": 44,
+      "file": "step-044.webp"
+    },
+    {
+      "step": 45,
+      "file": "step-045.webp"
+    },
+    {
+      "step": 46,
+      "file": "step-046.webp"
+    },
+    {
+      "step": 47,
+      "file": "step-047.webp"
+    },
+    {
+      "step": 48,
+      "file": "step-048.webp"
+    },
+    {
+      "step": 49,
+      "file": "step-049.webp"
+    },
+    {
+      "step": 50,
+      "file": "step-050.webp"
+    }
+  ]
+}

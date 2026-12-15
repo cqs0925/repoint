@@ -1,6 +1,8 @@
 # repoint
 
-[简体中文](README.zh-CN.md)
+[![A point cloud reconstructed over 50 diffusion steps, with its SMPL reference shown underneath.](docs/demo/preview.gif)](https://cqs0925.github.io/repoint/demo/)
+
+[Drag the slider through all 50 diffusion steps](https://cqs0925.github.io/repoint/demo/). The blue points show the model’s current state over the translucent SMPL body used to generate the observation.
 
 ## 1. Overview
 

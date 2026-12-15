@@ -1,1 +1,1 @@
-"""模型组合。"""
+"""Bridge and body-regression models."""

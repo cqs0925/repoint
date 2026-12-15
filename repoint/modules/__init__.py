@@ -1,1 +1,1 @@
-"""共享模块。"""
+"""Shared geometry, sampling and network components."""

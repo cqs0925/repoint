@@ -1,1 +1,1 @@
-"""训练入口。"""
+"""Training and checkpoint recovery."""

@@ -5,6 +5,7 @@ import hashlib
 import json
 import io
 import numpy as np
+from repoint.formats import checkpoint_identity
 from repoint.datasets.native import sha256_file
 
 
@@ -25,7 +26,7 @@ def load_archived_bridge(path, cache, checkpoint_sha256, steps, seed):
             raise ValueError('Source archive has missing conditions')
         for key,value in cache.identity.items():
             if identity.get(key)!=value:raise ValueError('Cache identity changed: '+key)
-        if (identity.get('repoint_checkpoint_sha256', identity.get('unipoint_checkpoint_sha256'))!=checkpoint_sha256 or identity.get('steps')!=steps
+        if (checkpoint_identity(identity).get('repoint_checkpoint_sha256')!=checkpoint_sha256 or identity.get('steps')!=steps
                 or identity.get('seed')!=seed or identity.get('method')!='ddpm'
                 or identity.get('endpoint_frame')!='source_frame_v1'):
             raise ValueError('Bridge checkpoint or sampling protocol changed')

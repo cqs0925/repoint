@@ -1,7 +1,5 @@
 # Reproduce the released results on a new server
 
-[简体中文](reproduce.zh-CN.md)
-
 ## Install
 
 On the destination, use Linux, Python 3.10 and a CUDA GPU with BF16 support. The reference environment uses Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. Run from a fresh checkout. Change the bundle path below to match your server.
@@ -53,7 +51,7 @@ python run.py test behave --repoint-checkpoint runs/behave/train/ema.pt \
   --regressor-checkpoint runs/behave/regressor/final.pt --output-dir runs/behave/retrained-test
 ```
 
-The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. saved geometry stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same geometry archive. [Sampling and ablation commands](data.md#sampling-ablations)
+The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. Saved geometry stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same geometry archive. [Sampling and ablation commands](data.md#sampling-ablations)
 
 ## Contents of the transfer directory
 
@@ -65,3 +63,5 @@ The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized,
 | `assets/{smpl,smplh,smplx,transfer}/`, `assets/gmm_08.pkl` | Licensed body decoders, neutral sampling template, numeric topology transfer and refinement prior |
 
 Keep the bundle available at the same path after setup. The checkout holds the extracted geometry, checkpoints, locally derived caches and results. The benchmark reads the body assets from the bundle. Its test-only cache is `data/<dataset>/benchmark-test/`. [geometry format and provenance](data.md) · [Model, training and evaluation protocols](workflows.md)
+
+For individual array shapes, label fields, model files and saved predictions, see the [file reference](files.md).

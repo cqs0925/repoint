@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Explore how RePoint restores a point cloud over successive reverse diffusion steps.">
+  <title>Diffusion trajectory · RePoint</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script src="viewer.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="https://github.com/cqs0925/repoint">RePoint</a>
+    <a class="repo-link" href="https://github.com/cqs0925/repoint">View repository</a>
+  </header>
+  <main>
+    <h1>Diffusion trajectory</h1>
+    <p class="intro">Drag through the reverse diffusion steps to see how the observed points move toward the body surface.</p>
+    <figure class="viewer" aria-label="Diffusion step viewer">
+      <div class="stage">
+        <div id="frame"></div>
+        <p id="load-status" role="status">Loading trajectory…</p>
+        <button type="button" id="retry" hidden>Retry</button>
+      </div>
+      <figcaption>
+        <div class="legend" aria-label="Figure legend">
+          <span><i class="dot" aria-hidden="true"></i>Point cloud</span>
+          <span><i class="fog" aria-hidden="true"></i><span id="overlay">SMPL ground-truth mesh</span></span>
+        </div>
+        <div class="controls">
+          <div class="control-line">
+            <label for="step">Diffusion step</label>
+            <span class="step-value" aria-hidden="true"><strong id="step-now">–</strong> / <span id="step-end">–</span></span>
+            <button type="button" id="play" disabled>
+              <span class="play-icon" aria-hidden="true"></span><span id="play-label">Play</span>
+            </button>
+          </div>
+          <input id="step" type="range" min="0" max="1" step="1" value="0" disabled>
+          <div class="endpoints" aria-hidden="true"><span>Observation</span><span>Reconstruction</span></div>
+        </div>
+      </figcaption>
+    </figure>
+    <noscript>Enable JavaScript to scrub the trajectory, or <a href="https://github.com/cqs0925/repoint#readme">view the preview in the README</a>.</noscript>
+    <p class="credit"><a href="https://smpl.is.tue.mpg.de/license.html">SMPL-Body</a> © Max Planck Society, courtesy of the Max Planck Institute for Intelligent Systems. Rendered overlay licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </main>
+</body>
+</html>
