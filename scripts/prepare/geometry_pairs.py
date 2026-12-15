@@ -10,9 +10,9 @@ import tempfile
 import numpy as np
 import torch
 
-from unipoint.datasets.paired import balanced_target_permutation, sensor_endpoint
-from unipoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
-from unipoint.modules.body_sampling import _array_sha256, native_body_fps, sample_input_indices
+from repoint.datasets.paired import balanced_target_permutation, sensor_endpoint
+from repoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
+from repoint.modules.body_sampling import _array_sha256, native_body_fps, sample_input_indices
 from .matching import RANDOM_SEED, SINKHORN
 from .source_frame import COORDINATE_PROTOCOL, atomic_json, sha256_file
 

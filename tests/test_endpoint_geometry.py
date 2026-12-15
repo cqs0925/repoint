@@ -3,8 +3,8 @@ import unittest
 
 import torch
 
-from unipoint.evaluation.body_metrics import body_errors
-from unipoint.modules.geometry import body_from_cloud, prepare_regressor_cloud, bridge_endpoint_frame, SOURCE_FRAME_V1
+from repoint.evaluation.body_metrics import body_errors
+from repoint.modules.geometry import body_from_cloud, prepare_regressor_cloud, bridge_endpoint_frame, SOURCE_FRAME_V1
 
 
 class EndpointGeometryTests(unittest.TestCase):

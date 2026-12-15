@@ -1,4 +1,4 @@
-"""Command-line entry point for the UniPoint research repository."""
+"""Command-line entry point for the repoint research repository."""
 import argparse
 import os
 from pathlib import Path
@@ -30,15 +30,16 @@ def main(argv=None):
         "train": "Train the Bridge with the dataset recipe.",
         "regressor": "Train the dataset's body regressor from clean points.",
         "test": "Evaluate a Bridge and its paired regressor on the test split.",
+        "visualize": "Plot a test sample using the saved input and restored points.",
         "refine": "Refit the body parameters to the restored test points.",
         "ablate": "Train an ablation with its recorded experiment settings.",
     }
     for name, description in descriptions.items():
         sub = commands.add_parser(name, help=description, description=description,
-                                  epilog="Add --help after the selection to see all stage options.")
+                                  epilog="Add --help after the dataset or recipe to see its options.")
         if name in ("prepare-pretrain", "pretrain"):
-            sub.add_argument("selection", choices=("pt004", "pt015"), metavar="RECIPE",
-                             help="pt004 | pt015")
+            sub.add_argument("selection", choices=("synthetic_300", "synthetic_1000"), metavar="RECIPE",
+                             help="synthetic_300 | synthetic_1000")
         elif name == "ablate":
             sub.add_argument("selection", choices=ABLATIONS, metavar="RECIPE",
                              help=" | ".join(ABLATIONS))
@@ -77,29 +78,33 @@ def main(argv=None):
             module = "scripts.prepare.geometry_pairs"
             options = ["--dataset", dataset, "--input", geometry, "--output", ROOT / "data" / dataset / "bridge"]
     elif name == "infer":
-        module = "unipoint.inference.bridge"
+        module = "repoint.inference.bridge"
         options = ["--checkpoint", weights / "bridge.pt"]
     elif name == "prepare-pretrain":
         module = "scripts.prepare.pretrain"
         options = ["--recipe", selection, "--output", ROOT / "data" / "pretrain" / selection]
     elif name == "pretrain":
-        module = "unipoint.training.bridge"
+        module = "repoint.training.bridge"
         options = ["--config", ROOT / "configs" / "pretrain" / (selection + ".json"),
                    "--output-dir", ROOT / "runs" / "pretrain" / selection]
     elif name in ("train", "ablate"):
-        module = "unipoint.training.bridge"
+        module = "repoint.training.bridge"
         file = config / "bridge.json" if name == "train" else ROOT / "configs" / "ablations" / (selection + ".json")
         output = runs / "train" if name == "train" else runs / "ablations" / selection
         options = ["--config", file, "--output-dir", output]
     elif name == "regressor":
-        module = "unipoint.training.body_regressor"
+        module = "repoint.training.body_regressor"
         options = ["--config", config / "regressor.json", "--output-dir", runs / "regressor"]
     elif name == "test":
-        module = "unipoint.evaluation.behave" if dataset == "behave" else "unipoint.evaluation.native"
-        options = ["--cache-dir", cache, "--unipoint-checkpoint", weights / "bridge.pt",
+        module = "repoint.evaluation.behave" if dataset == "behave" else "repoint.evaluation.native"
+        options = ["--cache-dir", cache, "--repoint-checkpoint", weights / "bridge.pt",
                    "--regressor-checkpoint", weights / "regressor.pt", "--output-dir", runs / "test"]
+    elif name == "visualize":
+        module = "scripts.visualize"
+        options = ["--prediction", runs / "test" / "original_50" / "predicted_points.npy",
+                   "--up-axis", "z" if dataset == "m4human" else "y", "--output", runs / "points.png"]
     elif name == "refine":
-        module = "unipoint.evaluation.refine"
+        module = "repoint.evaluation.refine"
         options = ["--dataset", dataset, "--cache-dir", cache, "--evaluation-dir", runs / "test",
                    "--output-dir", runs / "refine"]
     execute(module, [*options, *args.options])

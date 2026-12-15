@@ -19,17 +19,17 @@ class EntryPointTests(unittest.TestCase):
         for dataset in run.DATASETS:
             with self.subTest(dataset=dataset):
                 module, options = self.dispatch("test", dataset, "--max-samples", "1")
-                self.assertEqual(module, "unipoint.evaluation." + ("behave" if dataset == "behave" else "native"))
-                for flag, filename in [("--unipoint-checkpoint", "bridge.pt"), ("--regressor-checkpoint", "regressor.pt")]:
+                self.assertEqual(module, "repoint.evaluation." + ("behave" if dataset == "behave" else "native"))
+                for flag, filename in [("--repoint-checkpoint", "bridge.pt"), ("--regressor-checkpoint", "regressor.pt")]:
                     self.assertEqual(options[options.index(flag) + 1], str(run.ROOT / "checkpoints" / dataset / filename))
                 self.assertEqual(options[-2:], ["--max-samples", "1"])
 
     def test_ablation_and_pretraining_recipes_exist(self):
-        for cmd, names in (("ablate", run.ABLATIONS), ("pretrain", ["pt004", "pt015"])):
+        for cmd, names in (("ablate", run.ABLATIONS), ("pretrain", ["synthetic_300", "synthetic_1000"])):
             for name in names:
                 with self.subTest(cmd=cmd, name=name):
                     module, options = self.dispatch(cmd, name)
-                    self.assertEqual(module, "unipoint.training.bridge")
+                    self.assertEqual(module, "repoint.training.bridge")
                     self.assertTrue(Path(options[options.index("--config") + 1]).is_file())
 
     def test_geometry_commands_use_separate_source_and_training_directories(self):

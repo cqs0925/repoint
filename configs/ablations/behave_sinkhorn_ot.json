@@ -57,7 +57,7 @@
     "sample_up_axis": "y"
   },
   "initialization": {
-    "checkpoint": "../../checkpoints/pretrain/pt015_epoch85.pt",
+    "checkpoint": "../../checkpoints/pretrain/synthetic_1000.pt",
     "weights": "ema",
     "require_completed": false,
     "point_count_policy": "exact"

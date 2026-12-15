@@ -1,6 +1,16 @@
 # Prepare the data
 
-## Stage 1 · Package the observation and the complete mesh
+Each record pairs the observed point cloud before sampling with the full ground-truth body mesh in meters. `source_xyz.npy` and `source_offsets.npy` store variable-length point clouds, `vertices.npy` stores 6,890 vertices per record, and `faces.npy` stores the shared mesh topology.
+
+| Dataset | Train / validation / test | Observed points per record | ZIP bytes |
+| --- | --- | --- | ---: |
+| BEHAVE | 22,838 / — / 9,179 | 177–1,024 | 2,757,197,648 |
+| SLOPER4D | 22,840 / — / 9,788 | 98–1,024 | 2,508,293,899 |
+| M4Human | 74,140 / 5,104 / 19,938 | 30–1,275 | 7,673,239,009 |
+
+The three ZIPs total 12.05 GiB. See [archive sizes and checksums](distribution.md) and [setup and directory layout](reproduce.md).
+
+## Package the observation and the complete mesh
 
 Each record contains a variable-length cloud of observed XYZ points and the complete ground-truth mesh in the same coordinate frame, in metres. For BEHAVE and SLOPER4D the input is the saved SS-HMR observation, before repoint's fixed-count sampling. M4Human uses the fused, filtered radar observation for its center frame. Every packaged mesh has 6,890 vertices in SMPL order.
 
@@ -21,13 +31,13 @@ A dataset directory has `metadata.json` and `faces.npy` at its root. It has one 
 
 To read record `i`, take `source_xyz[offsets[i]:offsets[i+1]]` and `vertices[i]`. Use the root `faces.npy` (`int32 [triangles, 3]`) for all meshes. The dataset can be reused with different point budgets or matching rules. The Bridge only needs paired geometry for supervision. The body-regression and mesh benchmarks use the fitted-body labels and evaluation metadata in the separate benchmark label ZIP. The private transfer bundle combines these inputs with the geometry, licensed assets and checkpoints. [New-server setup](reproduce.md)
 
-If you have an authorized Stage 1 ZIP, unpack it directly to the dataset's geometry directory. The ZIP contains the root files and split directories at its top level. Use `repoint-stage1-sloper4d.zip` or `repoint-stage1-m4human.zip` with the corresponding dataset directory for the other benchmarks.
+If you have an authorized geometry ZIP, unpack it directly to the dataset's geometry directory. The ZIP contains the root files and split directories at its top level. Use `repoint-stage1-sloper4d.zip` or `repoint-stage1-m4human.zip` with the corresponding dataset directory for the other benchmarks.
 
 ```bash
 unzip repoint-stage1-behave.zip -d data/behave/geometry
 ```
 
-To create a Stage 1 directory directly from the processed records, use the commands for your dataset below. Run from the repository root and choose a new output directory. `--neutral-smpl` supplies the common mesh topology. `--body-model-root` supplies the body models that decode each dataset's fitted parameters. On Slurm, run each numerical command with `srun` inside an allocation.
+To create a geometry directory directly from the processed records, use the commands for your dataset below. Run from the repository root and choose a new output directory. `--neutral-smpl` supplies the common mesh topology. `--body-model-root` supplies the body models that decode each dataset's fitted parameters. On Slurm, run each numerical command with `srun` inside an allocation.
 
 ```bash
 neutral_smpl=/models/smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl
@@ -55,7 +65,7 @@ python run.py export-geometry behave --cache-dir data/behave/clean \
 
 The dataset sections below identify the required input files and show how to build the reference caches for body training and evaluation. [Geometry exporter](../scripts/prepare/geometry_export.py) · [M4Human projection setup](#m4human) · [Sizes and distribution](distribution.md)
 
-## Stage 2 · Sample both endpoints and match them
+## Sample both endpoints and match them
 
 1. Compute the center and maximum radius of the available observation. Select `N` input points according to the dataset recipe. BEHAVE first forms the reference 1,024-point support. Short observations repeat points as needed.
 2. Independently select `N` target vertices from the complete mesh. The reference recipes run farthest-point sampling (FPS) on a neutral SMPL v1.1 template with seed 17, restricted to vertices dominated by joints 0–21. Reuse the selected vertex IDs across all records of that point budget.
@@ -63,11 +73,11 @@ The dataset sections below identify the required input files and show how to bui
 
 | Reference recipe | Train / validation / test records | Points per endpoint |
 | --- | --- | ---: |
-| BEHAVE · BH-091 | 22,838 / — / 9,179 | 1,000 |
-| SLOPER4D · S4-062 | 22,840 / — / 9,788 | 2,000 |
-| M4Human · M4-033 | 74,140 / 5,104 / 19,938 | 500 |
+| BEHAVE | 22,838 / — / 9,179 | 1,000 |
+| SLOPER4D | 22,840 / — / 9,788 | 2,000 |
+| M4Human | 74,140 / 5,104 / 19,938 | 500 |
 
-For example, after unpacking the BEHAVE Stage 1 archive into a fresh checkout, build the paired cache at the location used by the BEHAVE training recipe. Its reference training run also needs the PT-015 epoch-85 initialization described in the README. If you already have a legacy `data/behave/bridge/`, use that for the reference run or pass a fresh output path and configure the trainer to read it.
+For example, after unpacking the BEHAVE geometry archive into a fresh checkout, build the paired cache at the location used by the BEHAVE training recipe. Its reference training run also needs the 1,000-point pretraining epoch-85 initialization described in the README. If you already have a legacy `data/behave/bridge/`, use that for the reference run or pass a fresh output path and configure the trainer to read it.
 
 ```bash
 python run.py sample-pairs behave --input data/behave/geometry \
@@ -104,12 +114,12 @@ python run.py prepare behave \
 
 For **training**, the adapter normalizes all valid, nonzero observed XYZ using their own mean and maximum radius, reproduces the recorded 1,024-point measured support, then applies input-only FPS with seed 23 and the source row. GT comes from the full translated, gender-specific SMPL-H fit.
 
-For the **reported BH-091 test**, the evaluator selects 1,000 points directly from the valid saved SS-HMR measurement using seed `23 + source_index` and the same full-observation normalization. It repeats the measurement cyclically when the support is short. Preserve both the source rows and their referenced sensor pickles after preparation. To extract the exact benchmark input for row 0 on a compute node, run the following snippet.
+For the **released BEHAVE test**, the evaluator selects 1,000 points directly from the valid saved SS-HMR measurement using seed `23 + source_index` and the same full-observation normalization. It repeats the measurement cyclically when the support is short. Preserve both the source rows and their referenced sensor pickles after preparation. To extract the exact benchmark input for row 0 on a compute node, run the following snippet.
 
 ```python
 from pathlib import Path
 import numpy as np
-from unipoint.evaluation.behave import load_test_cache, original_sensor_cloud
+from repoint.evaluation.behave import load_test_cache, original_sensor_cloud
 
 cache = load_test_cache(Path("data/behave/clean"))
 observed, radius_m, center_m, _ = original_sensor_cloud(cache, index=0, seed=23)
@@ -149,7 +159,7 @@ python run.py prepare m4human \
 
 The recipe selects paper P3 actions 36–50 from the official full `p1/s2` cross-subject index in every split. It excludes the six recorded invalid frames and selects center frames every two original frame numbers within each subject/action. The adapter merges the available measurements at `t-1, t, t+1`, removes invalid points, applies the radar height offset and retains points with at least five neighbors inside 20 cm and within 1.3 m of the dense-point median. A sparse frame retries at 25 cm. The center-frame calibrated SMPL-X mesh supplies GT via the fixed SMPL topology transfer. The 300-point preprocessing variant and the released 500-point model use the same split and temporal selection. [Recorded protocol and index identity](../scripts/prepare/m4human_protocol.json)
 
-## Stage 2 cache outputs
+## Training cache outputs
 
 The dataset-specific `prepare` commands above write `data/<dataset>/clean/` and `data/<dataset>/bridge/`. The geometry-only `sample-pairs` command writes paired training data to the chosen output directory. The small `paired/` staging descriptor shares clean array files through hard links on the same filesystem. Choose a separate `--output` when changing the point count or assets. Keep upstream inputs accessible for cache provenance and body decoding.
 
@@ -167,7 +177,7 @@ Recover metric coordinates using `xyz_m = xyz_normalized * sensor_radius_m + sen
 
 ## Sampling ablations
 
-Use the same Stage 1 archive and saved split throughout a comparison. The paired cache builder exposes four separate controls.
+Use the same geometry archive and saved split throughout a comparison. The paired cache builder exposes four separate controls.
 
 | What to vary | Option | What stays fixed |
 | --- | --- | --- |
@@ -180,7 +190,7 @@ Run `sample-pairs` again with the chosen option and a new `--output`. For an inp
 
 ## Matching ablations
 
-The following writes the two BEHAVE variants to the paths used by the recorded ablation recipes. Each starts from the same Stage 1 geometry as the standard Hungarian command above.
+The following writes the two BEHAVE variants to the paths used by the recorded ablation recipes. Each starts from the same saved geometry as the standard Hungarian command above.
 
 ```bash
 python run.py sample-pairs behave --input data/behave/geometry \
@@ -193,6 +203,6 @@ python run.py ablate behave_random_permutation
 python run.py ablate behave_sinkhorn_ot
 ```
 
-If you have the historical BEHAVE `prepare` cache, `prepare-matching` can derive both alternative targets from its standard Hungarian permutation. The other recorded ablations change model grouping, Bridge noise or learning rate and can reuse the standard paired training cache. [Target-matching methods](../unipoint/datasets/target_matching.py) · [Recorded experiments](workflows.md#ablations)
+If you have the historical BEHAVE `prepare` cache, `prepare-matching` can derive both alternative targets from its standard Hungarian permutation. The other recorded ablations change model grouping, Bridge noise or learning rate and can reuse the standard paired training cache. [Target-matching methods](../repoint/datasets/target_matching.py) · [Recorded experiments](workflows.md#ablations)
 
 The synthetic pretraining data path is documented separately. [Pretraining](pretraining.md)

@@ -230,7 +230,7 @@ class BodyReconstructor:
 
     def __init__(self, body_config, device="cuda"):
         import torch
-        from unipoint.models.native_body import NativeBodyDecoder
+        from repoint.models.native_body import NativeBodyDecoder
 
         self.torch, self.device = torch, torch.device(device)
         self.decoder = NativeBodyDecoder(body_config).to(self.device).eval()
@@ -248,7 +248,7 @@ class BodyReconstructor:
 
     def reconstruct(self, pose, betas, genders, translations, vertex_indices):
         torch = self.torch
-        from unipoint.models.smplh_regressor import axis_angle_to_matrix
+        from repoint.models.smplh_regressor import axis_angle_to_matrix
 
         pose_t = torch.as_tensor(pose, device=self.device)
         betas_t = torch.as_tensor(betas, device=self.device)

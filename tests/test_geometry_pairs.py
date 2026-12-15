@@ -8,8 +8,8 @@ import unittest
 import numpy as np
 
 from scripts.prepare import behave, geometry_pairs, sloper4d
-from unipoint.datasets.paired import PairedPointCloudDataset
-from unipoint.modules.body_sampling import sample_input_indices
+from repoint.datasets.paired import PairedPointCloudDataset
+from repoint.modules.body_sampling import sample_input_indices
 
 
 class GeometryPairsTest(unittest.TestCase):
@@ -106,7 +106,7 @@ class GeometryPairsTest(unittest.TestCase):
             cloud[above, 1] += 0.125
             cloud[below, 1] -= 0.125
             clouds.append(cloud)
-            # Historical SS-HMR rows are padded to 1,024. Stage 1 drops the padding.
+            # Historical SS-HMR rows are padded to 1,024. The geometry archive drops the padding.
             saved_row = np.zeros((1024, 3), dtype=np.float64)
             saved_row[:count] = cloud
             reference = sloper4d.measured(saved_row, source_index, count)

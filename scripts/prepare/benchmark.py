@@ -1,4 +1,4 @@
-"""Rebuild the released regressor/evaluation cache from Stage 1 geometry and fitted-body labels."""
+"""Rebuild the released regressor/evaluation cache from packaged geometry and fitted-body labels."""
 import argparse
 import fcntl
 import json
@@ -13,7 +13,7 @@ import numpy as np
 
 from .geometry_pairs import read_split, sample_observation
 from .source_frame import atomic_json, sha256_file
-from unipoint.datasets.paired import sensor_endpoint
+from repoint.datasets.paired import sensor_endpoint
 
 
 REFERENCE_FILE = Path(__file__).with_name("reference_benchmarks.json")
@@ -73,7 +73,7 @@ def setup_worker(dataset, directory, stage, info, ids):
 def generate_chunk(bounds):
     dataset, xyz, offsets, vertices, ids, arrays = _WORKER
     first, last = bounds
-    # M4Human's mesh in Stage 1 is on the common SMPL topology. Its reference
+    # M4Human's mesh in the geometry archive is on the common SMPL topology. Its reference
     # clean center/radius, however, were computed on the native SMPL-X body.
     center = arrays["centers"][first:last]
     radius = arrays["radii"][first:last]
@@ -86,7 +86,7 @@ def generate_chunk(bounds):
         index = int(arrays["source_indices"][i])
         if dataset == "behave":
             # At test time BEHAVE draws directly from the full valid support
-            # using the requested seed; the evaluator reads Stage 1 for this.
+            # using the requested seed; the evaluator reads the geometry archive for this.
             _, measured_radius, measured_center, _ = sensor_endpoint(
                 {"point_cloud": np.array(cloud, copy=True)}, ".", index, len(ids))
         else:
@@ -139,7 +139,7 @@ def prepare(args):
     geom = json.loads((root / "metadata.json").read_text())
     dataset = geom["dataset"]
     if geom["format"] != "repoint-observation-mesh-v1" or geom["units"] != "m":
-        raise ValueError("Expected a metric RePoint Stage 1 geometry package")
+        raise ValueError("Expected a metric repoint geometry package")
     reference = json.loads(REFERENCE_FILE.read_text())[dataset]
     splits = set(geom["splits"] if args.splits is None else args.splits)
     if not splits or not splits <= set(geom["splits"]):
@@ -159,7 +159,7 @@ def prepare(args):
             stage.mkdir()
             desc = read_labels(args.labels, reference, stage)
             if desc["format"] != "repoint-benchmark-v1" or desc["dataset"].lower() != dataset:
-                raise ValueError("Label sidecar and Stage 1 geometry disagree")
+                raise ValueError("Label sidecar and packaged geometry disagree")
             localize_body(desc["body_model"], args.body_model_root, args.projection)
             ids = np.load(stage / "vertex_indices.npy", allow_pickle=False)
             if (ids.shape != (desc["num_points"],) or ids.dtype.kind not in "iu" or np.unique(ids).size != len(ids)

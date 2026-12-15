@@ -5,9 +5,9 @@ import unittest
 
 import torch
 
-from unipoint.models.transformer import UniPoint, UniPointConfig
-from unipoint.modules.transformer import batch_time, modulate
-from unipoint.modules.point_rope import PointRotaryEmbedding
+from repoint.models.transformer import PointDenoiser, DenoiserConfig
+from repoint.modules.transformer import batch_time, modulate
+from repoint.modules.point_rope import PointRotaryEmbedding
 
 
 class PointRopeTests(unittest.TestCase):
@@ -100,10 +100,10 @@ class PointRopeTests(unittest.TestCase):
     def test_disabled_path_retains_exact_reference_mha_forward_and_checkpoint(self):
         for tokenizer in ("linear", "pointnet_group"):
             with self.subTest(tokenizer=tokenizer):
-                config = UniPointConfig(hidden_dim=32, depth=2, num_heads=4,
+                config = DenoiserConfig(hidden_dim=32, depth=2, num_heads=4,
                                         tokenizer=tokenizer, num_groups=7, group_size=5,
                                         tokenizer_backend="torch")
-                model = self.activate(UniPoint(config)).eval()
+                model = self.activate(PointDenoiser(config)).eval()
                 points = torch.randn(2, 19, 3)
                 with torch.no_grad():
                     expected = self.reference_forward(model, points, .3)
@@ -113,15 +113,15 @@ class PointRopeTests(unittest.TestCase):
                 reference_config = asdict(config)
                 for key in ("positional_encoding", "point_rope_base", "point_rope_scale"):
                     reference_config.pop(key, None)
-                restored = UniPoint(UniPointConfig(**reference_config)).eval()
+                restored = PointDenoiser(DenoiserConfig(**reference_config)).eval()
                 restored.load_state_dict(model.state_dict(), strict=True)
                 with torch.no_grad():
                     torch.testing.assert_close(restored(points, .3), expected, rtol=0, atol=0)
 
     def test_pointrope_changes_active_attention_without_new_parameter_keys(self):
         values = dict(hidden_dim=64, depth=1, num_heads=1)
-        reference = self.activate(UniPoint(UniPointConfig(**values))).eval()
-        rotary = UniPoint(UniPointConfig(**values, positional_encoding="pointrope")).eval()
+        reference = self.activate(PointDenoiser(DenoiserConfig(**values))).eval()
+        rotary = PointDenoiser(DenoiserConfig(**values, positional_encoding="pointrope")).eval()
         self.assertEqual(set(reference.state_dict()), set(rotary.state_dict()))
         rotary.load_state_dict(reference.state_dict(), strict=True)
         points = torch.randn(2, 13, 3)
@@ -131,11 +131,11 @@ class PointRopeTests(unittest.TestCase):
     def test_group_models_train_with_300_and_800_points_and_64_channel_heads(self):
         for count in (300, 800):
             with self.subTest(count=count):
-                config = UniPointConfig(hidden_dim=128, depth=1, num_heads=2,
+                config = DenoiserConfig(hidden_dim=128, depth=1, num_heads=2,
                                         tokenizer="pointnet_group", num_groups=16,
                                         group_size=12, tokenizer_backend="torch",
                                         positional_encoding="pointrope")
-                model = self.activate(UniPoint(config))
+                model = self.activate(PointDenoiser(config))
                 points = torch.randn(2, count, 3, requires_grad=True)
                 predicted = model(points, torch.tensor([.2, .7]))
                 self.assertEqual(predicted.shape, points.shape)
@@ -149,11 +149,11 @@ class PointRopeTests(unittest.TestCase):
                     self.assertGreater(float(part.abs().sum()), 0)
 
     def test_pointrope_model_remains_permutation_equivariant(self):
-        config = UniPointConfig(hidden_dim=64, depth=1, num_heads=1,
+        config = DenoiserConfig(hidden_dim=64, depth=1, num_heads=1,
                                 tokenizer="pointnet_group", num_groups=9,
                                 group_size=7, tokenizer_backend="torch",
                                 positional_encoding="pointrope")
-        model = self.activate(UniPoint(config)).eval()
+        model = self.activate(PointDenoiser(config)).eval()
         points = torch.randn(2, 37, 3)
         order = torch.randperm(37)
         with torch.no_grad():
@@ -161,14 +161,14 @@ class PointRopeTests(unittest.TestCase):
         torch.testing.assert_close(permuted, expected[:, order], rtol=3e-5, atol=3e-5)
 
     def test_bridge_training_and_50_step_sampling_use_rotary_backbone(self):
-        from unipoint.models.bridge import BridgeConfig, UniPointBridge
+        from repoint.models.bridge import BridgeConfig, RestorationBridge
 
-        config = UniPointConfig(hidden_dim=24, depth=1, num_heads=1,
+        config = DenoiserConfig(hidden_dim=24, depth=1, num_heads=1,
                                 tokenizer="pointnet_group", num_groups=8,
                                 group_size=8, tokenizer_backend="torch",
                                 positional_encoding="pointrope")
-        model = self.activate(UniPoint(config))
-        bridge = UniPointBridge(model, BridgeConfig(noise_scale=.1))
+        model = self.activate(PointDenoiser(config))
+        bridge = RestorationBridge(model, BridgeConfig(noise_scale=.1))
         source, clean = torch.randn(1, 300, 3), torch.randn(1, 300, 3)
         result = bridge.training_loss(clean, source, time=.3)
         self.assertTrue(torch.isfinite(result["loss"]))

@@ -6,10 +6,10 @@ import unittest
 
 import numpy as np
 
-from unipoint.datasets.behave import load_fit_records
-from unipoint.datasets.paired import sensor_endpoint
-from unipoint.evaluation.behave import load_test_cache, original_sensor_cloud, parameter_digest, sha256_file
-from unipoint.training.body_regressor import CleanSMPLHTrainingDataset
+from repoint.datasets.behave import load_fit_records
+from repoint.datasets.paired import sensor_endpoint
+from repoint.evaluation.behave import load_test_cache, original_sensor_cloud, parameter_digest, sha256_file
+from repoint.training.body_regressor import CleanSMPLHTrainingDataset
 
 
 class Stage1BehaveTests(unittest.TestCase):

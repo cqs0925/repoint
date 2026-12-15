@@ -1,6 +1,4 @@
-# 在新服务器复现 RePoint
-
-准备两样东西：GitHub 仓库和私有迁移目录 `repoint-reproduction/`。这个目录已经配齐第一阶段数据、评测标签、训练权重和本机使用的人体模型。使用者本人迁移服务器时，整目录复制一次即可。 [迁移包逐文件说明](files.zh-CN.md)
+# 在新服务器复现 repoint
 
 ## 1. 传文件，安装环境
 
@@ -17,7 +15,6 @@ export BUNDLE=/data/repoint-reproduction
 (cd "$BUNDLE" && sha256sum -c SHA256SUMS)
 git clone https://github.com/cqs0925/repoint.git
 cd repoint
-git checkout --detach "$(cat "$BUNDLE/SOURCE_COMMIT")"
 
 python3.10 -m venv .venv
 source .venv/bin/activate
@@ -42,23 +39,23 @@ python run.py reproduce behave --bundle "$BUNDLE"
 
 | 数据集 | 测试帧数 | 细化前 MPJPE / PA-MPJPE / PVE | 细化后 MPJPE / PA-MPJPE / PVE |
 | --- | ---: | --- | --- |
-| BEHAVE · BH-091 | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
-| SLOPER4D · S4-062 | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
-| M4Human · M4-033 | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
+| BEHAVE | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
+| SLOPER4D | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
+| M4Human | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
 
 已在隔离的仓库副本中验证三个数据集各自的前 32 个测试样本：与历史全量作业同一批次相比，细化前的恢复点云和逐帧三项指标完全一致。500 步细化后，三项批平均值与历史值的最大差异分别为 0.02211、0.01016 和小于 0.000001 毫米。上表列的是历史全量结果。
 
-## 3. 从第一阶段重新训练
+## 3. 从几何重新训练
 
 ```bash
 python run.py reproduce behave --bundle "$BUNDLE" --prepare-training
 python run.py train behave
 python run.py regressor behave
-python run.py test behave --unipoint-checkpoint runs/behave/train/ema.pt \
+python run.py test behave --repoint-checkpoint runs/behave/train/ema.pt \
   --regressor-checkpoint runs/behave/regressor/final.pt --output-dir runs/behave/retrained-test
 ```
 
-第一条重新对输入点云与 GT 网格采样、归一化并做 Hungarian matching，同时生成回归器训练数据。BEHAVE 和 SLOPER4D 使用包中对应的预训练权重，M4Human 从零开始。M4Human 沿用 P3 动作 36–50、S2 跨受试者、三帧融合、步长 2。第一阶段网格以 float32 保存。距离近乎相同的点可能得到代价等价的不同匹配，加上训练随机性，重新训练的权重与指标可能有差异。采样、点数和 matching 消融可以复用同一份第一阶段数据。[采样与消融](sampling.zh-CN.md)
+第一条重新对输入点云与 GT 网格采样、归一化并做 Hungarian matching，同时生成回归器训练数据。BEHAVE 和 SLOPER4D 使用包中对应的预训练权重，M4Human 从零开始。M4Human 沿用 P3 动作 36–50、S2 跨受试者、三帧融合、步长 2。几何网格以 float32 保存。距离近乎相同的点可能得到代价等价的不同匹配，加上训练随机性，重新训练的权重与指标可能有差异。采样、点数和 matching 消融可以复用同一份观测和网格。[采样与消融](sampling.zh-CN.md)
 
 ## 迁移目录里有哪些文件
 
@@ -66,8 +63,7 @@ python run.py test behave --unipoint-checkpoint runs/behave/train/ema.pt \
 | --- | --- |
 | `stage1/repoint-stage1-<dataset>.zip` | 方法采样前的观测点云、同一坐标系下的完整 GT 网格 |
 | `labels/repoint-labels-<dataset>.zip` | 原始人体拟合参数、尺度与划分标识，用于回归和计算原实验的关节、网格指标 |
-| `weights/UniPoint-weights.zip` | 三套 Bridge 与回归器、两个预训练父权重、历史全测试集指标 |
+| `weights/*-weights.zip` | 三套 Bridge 与回归器、两个预训练父权重、历史全测试集指标 |
 | `assets/` | 已授权的人体模型、中性采样模板、拓扑映射和细化用姿态先验 |
-| `SOURCE_COMMIT`、`SHA256SUMS` | 配套的代码版本及文件校验和 |
 
 在新服务器保留迁移目录。程序在仓库中解压几何、恢复权重并生成本地缓存，评测直接从迁移目录读取人体模型。单独公开分发各类数据的现状见[文件和来源说明](distribution.md)。

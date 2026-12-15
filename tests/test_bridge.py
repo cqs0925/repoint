@@ -5,8 +5,8 @@ import unittest
 import torch
 from torch import nn
 
-from unipoint.models.bridge import BridgeConfig, UniPointBridge, bridge_marginal
-from unipoint.models.transformer import UniPoint, UniPointConfig
+from repoint.models.bridge import BridgeConfig, RestorationBridge, bridge_marginal
+from repoint.models.transformer import PointDenoiser, DenoiserConfig
 
 
 class CleanOracle(nn.Module):
@@ -57,7 +57,7 @@ class BridgeTests(unittest.TestCase):
         self.config = BridgeConfig(noise_scale=0.3, beta_min=1, beta_max=1)
 
     def bridge(self, net=None, config=None):
-        return UniPointBridge(net or CleanOracle(self.clean), config or self.config)
+        return RestorationBridge(net or CleanOracle(self.clean), config or self.config)
 
     def test_marginal_exact_endpoints_and_brownian_variance(self):
         bridge = self.bridge()
@@ -173,7 +173,7 @@ class BridgeTests(unittest.TestCase):
         self.assertIsNone(result["score_pred"])
         self.assertIsNone(result["score_target"])
         self.assertEqual(bridge.objective, "deterministic_bridge_weighted_xyz_mse")
-        net = UniPoint(UniPointConfig(hidden_dim=24, depth=1, num_heads=4))
+        net = PointDenoiser(DenoiserConfig(hidden_dim=24, depth=1, num_heads=4))
         trainable = self.bridge(net=net, config=config)
         loss = trainable.training_loss(self.clean, self.source,
                                       time=torch.tensor([0, 0.99]), noise=self.noise)["loss"]
@@ -249,7 +249,7 @@ class BridgeTests(unittest.TestCase):
                 bridge.sample(self.source, steps=2, noise_seeds=invalid)
 
     def test_direct_xyz_backbone_optimizer_step(self):
-        net = UniPoint(UniPointConfig(hidden_dim=24, depth=1, num_heads=4))
+        net = PointDenoiser(DenoiserConfig(hidden_dim=24, depth=1, num_heads=4))
         bridge = self.bridge(net=net)
         optimizer = torch.optim.AdamW(bridge.parameters(), lr=1e-3)
         before = net.head.weight.detach().clone()

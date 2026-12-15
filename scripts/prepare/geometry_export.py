@@ -1,4 +1,4 @@
-"""Export metric pre-RePoint observations and complete fitted meshes from trusted local assets."""
+"""Export metric pre-sampling observations and complete fitted meshes from trusted local assets."""
 import argparse
 from contextlib import ExitStack, closing
 import json
@@ -14,12 +14,13 @@ from .radar_records import (BodyReconstructor, FEMALE_SUBJECTS, M4Source, body_m
                             calibrate_parameters, read_official_indices, unpack_ndarray)
 from .sloper4d import body_model as sloper_body_model
 from .source_frame import atomic_json, sha256_file
-from unipoint.models.native_body import NativeBodyDecoder
-from unipoint.modules.sampling_projection import load_sampling_projection, project_numpy
-from unipoint.modules.sensor_filtering import filter_with_sparse_fallback
-from unipoint.modules.temporal_points import fuse_measured_frames, temporal_window_plan
+from repoint.models.native_body import NativeBodyDecoder
+from repoint.modules.sampling_projection import load_sampling_projection, project_numpy
+from repoint.modules.sensor_filtering import filter_with_sparse_fallback
+from repoint.modules.temporal_points import fuse_measured_frames, temporal_window_plan
 
 
+# These serialized descriptions are part of the released geometry metadata checksum.
 PROTOCOL = {
     "behave": "One upstream SS-HMR depth view, valid rows in stored order, before RePoint sampling. The upstream generator capped the support at 1024.",
     "sloper4d": "The upstream SS-HMR retained/fused LiDAR measurement, zero padding removed in stored order. The upstream generator capped the support at 1024.",

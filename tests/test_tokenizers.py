@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 
 import torch
 
-from unipoint.models.transformer import UniPoint, UniPointConfig, model_config_for_size
-from unipoint.modules.tokenizers import TokenizerOutput, _farthest_point_indices, _interpolate, _try_accelerated_fps, build_tokenizer
+from repoint.models.transformer import PointDenoiser, DenoiserConfig, model_config_for_size
+from repoint.modules.tokenizers import TokenizerOutput, _farthest_point_indices, _interpolate, _try_accelerated_fps, build_tokenizer
 
 
 class TokenizerTests(unittest.TestCase):
@@ -194,7 +194,7 @@ class TokenizerTests(unittest.TestCase):
                 self.assertTrue(torch.isfinite(output).all())
 
     def test_auto_backend_works_without_cuda_extension_and_cuda_is_explicit(self):
-        with patch("unipoint.modules.tokenizers._cuda_fps", return_value=None):
+        with patch("repoint.modules.tokenizers._cuda_fps", return_value=None):
             tokenizer = build_tokenizer("pointnet_group", 16, num_groups=3, group_size=4, backend="auto")
             self.assertEqual(tokenizer(torch.randn(1, 9, 3)).tokens.shape, (1, 3, 16))
             tokenizer = build_tokenizer("pointnet_group", 16, backend="cuda")
@@ -216,7 +216,7 @@ class TokenizerTests(unittest.TestCase):
                 self.assertTrue(torch.isfinite(output).all())
                 output.float().square().mean().backward()
                 self.assertTrue(torch.isfinite(points.grad).all())
-                with patch("unipoint.modules.tokenizers._cuda_fps", return_value=None):
+                with patch("repoint.modules.tokenizers._cuda_fps", return_value=None):
                     auto = build_tokenizer(kind, 16, num_groups=5, group_size=7, backend="auto").cuda()
                     auto.load_state_dict(tokenizer.state_dict())
                     reference = tokenizer(points)
@@ -273,12 +273,12 @@ class TokenizerTests(unittest.TestCase):
         # Old configs have no tokenizer fields, and old linear checkpoints use
         # point_embed.weight/bias with no tokenizer namespace.
         reference_config = {"hidden_dim": 16, "depth": 2, "num_heads": 4, "mlp_ratio": 2., "dropout": 0.}
-        model = UniPoint(UniPointConfig(**reference_config)).eval()
+        model = PointDenoiser(DenoiserConfig(**reference_config)).eval()
         state = model.state_dict()
         self.assertIn("point_embed.weight", state)
         self.assertIn("point_embed.bias", state)
         self.assertFalse(any(key.startswith("tokenizer.") for key in state))
-        restored = UniPoint(UniPointConfig(**reference_config)).eval()
+        restored = PointDenoiser(DenoiserConfig(**reference_config)).eval()
         restored.load_state_dict(state, strict=True)
         points = torch.randn(2, 11, 3)
         torch.testing.assert_close(restored(points, .4), model(points, .4), rtol=0, atol=0)
@@ -290,11 +290,11 @@ class TokenizerTests(unittest.TestCase):
         order = torch.randperm(points.shape[1])
         for kind in ("mlp", "pointnet_group", "fps_voronoi", "pointnet2"):
             with self.subTest(kind=kind):
-                config = UniPointConfig(
+                config = DenoiserConfig(
                     hidden_dim=16, depth=2, num_heads=4, mlp_ratio=2.,
                     tokenizer=kind, num_groups=4, group_size=6, tokenizer_backend="torch",
                 )
-                model = UniPoint(config)
+                model = PointDenoiser(config)
                 optimizer = torch.optim.Adam(model.parameters(), lr=.003)
                 # Several updates open the zero-initialized output and adaLN
                 # gates before checking learned dependence on token geometry.
@@ -319,7 +319,7 @@ class TokenizerTests(unittest.TestCase):
                 torch.save({"model": model.state_dict(), "model_config": asdict(config)}, checkpoint)
                 checkpoint.seek(0)
                 saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-                restored = UniPoint(UniPointConfig(**saved["model_config"])).eval()
+                restored = PointDenoiser(DenoiserConfig(**saved["model_config"])).eval()
                 restored.load_state_dict(saved["model"], strict=True)
                 with torch.no_grad():
                     torch.testing.assert_close(restored(points, time), output, rtol=0, atol=0)

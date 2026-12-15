@@ -1,4 +1,4 @@
-"""Build PT-004 and PT-015 compact training caches from split, decoded SMPL sequences."""
+"""Build 300- and 1,000-point compact training caches from split, decoded SMPL sequences."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -14,15 +14,15 @@ from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 from scipy.spatial.transform import Rotation
 
-from unipoint.datasets.cached_views import validate_cached_views
-from unipoint.datasets.mixed_cached_views import FORMAT as MIXED_FORMAT, RULE
-from unipoint.modules.body_fps_observation import generate_body_candidate_view
-from unipoint.modules.body_sampling import farthest_point_order, sha256_file
-from unipoint.modules.point_count_pair_storage import pair_dtype
-from unipoint.modules.pointcloud_degradation import config_digest
-from unipoint.modules.pose_array_degradation import generate_pose_array
-from unipoint.modules.synthetic_pair_storage import FORMAT
-from unipoint.modules.synthetic_sensor_preview import outward_vertex_normals
+from repoint.datasets.cached_views import validate_cached_views
+from repoint.datasets.mixed_cached_views import FORMAT as MIXED_FORMAT, RULE
+from repoint.modules.body_fps_observation import generate_body_candidate_view
+from repoint.modules.body_sampling import farthest_point_order, sha256_file
+from repoint.modules.point_count_pair_storage import pair_dtype
+from repoint.modules.pointcloud_degradation import config_digest
+from repoint.modules.pose_array_degradation import generate_pose_array
+from repoint.modules.synthetic_pair_storage import FORMAT
+from repoint.modules.synthetic_sensor_preview import outward_vertex_normals
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -232,7 +232,7 @@ def publish_components(stage, sequences, modes, configs, identity, n, candidate_
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--recipe", choices=("pt004", "pt015"), required=True)
+    parser.add_argument("--recipe", choices=("synthetic_300", "synthetic_1000"), required=True)
     parser.add_argument("--manifest", type=Path, required=True, help="JSON with one record per pre-split sequence")
     parser.add_argument("--neutral-smpl", type=Path, required=True, help="Trusted licensed neutral SMPL model pickle")
     parser.add_argument("--output", type=Path, help="Defaults to data/pretrain/<recipe>")
@@ -246,20 +246,20 @@ def main(argv=None):
     lock = output.with_name("." + output.name + ".lock")
     with lock.open("a") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
-        n = 300 if args.recipe == "pt004" else 1000
+        n = 300 if args.recipe == "synthetic_300" else 1000
         sequences = read_sequences(args.manifest.resolve())
         counts = {s:sum(row["count"] for row in sequences if row["split"] == s) for s in SPLITS}
         if not counts["train"] or not counts["val"] or n == 1000 and counts["train"] % 2:
-            parser.error("Need nonempty train and val splits; PT-015 requires an even number of training frames after stride")
+            parser.error("Need nonempty train and val splits; the 1,000-point recipe requires an even number of training frames after stride")
         modes = {"random_xyz":stage} if n == 300 else {k:stage/k for k in ("random_xyz","pose_array")}
         configs = {mode:json.loads((ROOT / "configs/pretrain" / (mode+".json")).read_text()) for mode in modes}
         identity = config_digest(dict(recipe=args.recipe, manifest=sha256_file(args.manifest), asset=sha256_file(args.neutral_smpl),
             inputs=[row["stamps"] for row in sequences], config=configs,
             generator={p.name:sha256_file(p) for p in [
-                Path(__file__), ROOT / "unipoint/modules/body_fps_observation.py",
-                ROOT / "unipoint/modules/pose_array_degradation.py", ROOT / "unipoint/modules/pointcloud_degradation.py",
-                ROOT / "unipoint/modules/body_sampling.py", ROOT / "unipoint/modules/synthetic_sensor_preview.py",
-                ROOT / "unipoint/datasets/sensor_simulation.py"]}))
+                Path(__file__), ROOT / "repoint/modules/body_fps_observation.py",
+                ROOT / "repoint/modules/pose_array_degradation.py", ROOT / "repoint/modules/pointcloud_degradation.py",
+                ROOT / "repoint/modules/body_sampling.py", ROOT / "repoint/modules/synthetic_sensor_preview.py",
+                ROOT / "repoint/datasets/sensor_simulation.py"]}))
         if output.exists():
             if not (output/"preparation.json").is_file() or json.loads((output/"preparation.json").read_text())["identity"] != identity:
                 parser.error("Output already exists with another identity; choose a new directory")

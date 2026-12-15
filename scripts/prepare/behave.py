@@ -1,12 +1,12 @@
-"""Prepare UniPoint BEHAVE inputs from the saved SS-HMR train/test records."""
+"""Prepare repoint BEHAVE inputs from the saved SS-HMR train/test records."""
 from .cache import asset, open_split, parser_for, publish
 from .source_frame import atomic_json
 
 import numpy as np
 from pathlib import Path
 
-from unipoint.datasets.paired import sensor_endpoint
-from unipoint.modules.body_sampling import native_body_fps, sample_input_indices
+from repoint.datasets.paired import sensor_endpoint
+from repoint.modules.body_sampling import native_body_fps, sample_input_indices
 from .behave_records import create_vertex_reconstructor, inspect_records, normalize_vertices, read_records
 
 COUNTS = {"train": 22838, "test": 9179}

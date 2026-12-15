@@ -58,7 +58,7 @@
     "endpoint_frame": "source_frame_v1"
   },
   "initialization": {
-    "checkpoint": "../../checkpoints/pretrain/pt004.pt",
+    "checkpoint": "../../checkpoints/pretrain/synthetic_300.pt",
     "weights": "ema",
     "require_completed": true,
     "point_count_policy": "dynamic_xyz",

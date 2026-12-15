@@ -7,7 +7,7 @@ import tempfile
 
 import numpy as np
 
-from unipoint.modules.body_sampling import sha256_file
+from repoint.modules.body_sampling import sha256_file
 
 
 def convert(source, output, mask=None):

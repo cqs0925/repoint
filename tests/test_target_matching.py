@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import torch
 
-from unipoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
+from repoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
 
 
 class TargetMatchingTest(unittest.TestCase):

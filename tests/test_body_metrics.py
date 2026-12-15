@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from unipoint.evaluation.body_metrics import body_errors
+from repoint.evaluation.body_metrics import body_errors
 
 
 class BodyMetricTests(unittest.TestCase):

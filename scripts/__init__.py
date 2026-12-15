@@ -1,1 +1,1 @@
-"""Dataset preparation commands for UniPoint."""
+"""Dataset preparation commands for repoint."""

@@ -1,23 +1,4 @@
-# RePoint 数据与模型文件手册
-
-**想读一条训练样本，打开 `stage1/`。** 一条样本由观测点云和同一时刻的 GT 人体网格组成。**想用现成权重复算关节和网格误差**，运行 `python run.py reproduce <dataset> --bundle "$BUNDLE"`，程序会同时读取 `stage1/`、`labels/`、`weights/` 和 `assets/`。[新服务器复现步骤](reproduce.zh-CN.md) · [源代码逐文件索引](source-files.zh-CN.md)
-
-## 迁移目录的入口
-
-下文以 `repoint-reproduction/` 为根目录。`<dataset>` 取 `behave`、`sloper4d` 或 `m4human`。
-
-| 文件或文件夹 | 什么时候打开 |
-| --- | --- |
-| `START-HERE.txt` | 第一次复制到新服务器后打开。里面有与这批文件配套的安装和运行说明。 |
-| `FILES.zh-CN.md` | 本手册的随包副本。离线可查各个文件的内容和用途。 |
-| `SOURCE_COMMIT` | 存放配套 Git 提交号。根据复现说明执行 `git checkout`，就能选中同一版本的代码。 |
-| `SHA256SUMS` | 整个迁移目录的文件校验清单。在目录内运行 `sha256sum -c SHA256SUMS`，检查迁移后文件是否完整。 |
-| `stage1/` | 三个数据集的观测点云与对应人体网格。可直接读取，也可重新采样生成新的实验数据。 |
-| `labels/` | 三个数据集的原生人体拟合参数、尺度和行号对照，供回归器训练及基准评测使用。 |
-| `weights/` | 已训练好的 Bridge、回归器及下游训练使用的预训练权重。 |
-| `assets/` | 解码人体用的 SMPL 系列模型、拓扑映射，以及网格细化时用的姿态先验。 |
-
-**单独迁移第一阶段数据时**，三个 ZIP 旁边的 `SHA256SUMS` 只列这三个 ZIP。在该目录执行同样的校验命令即可。私有 Hugging Face 数据集采用 `stage1/` 布局。整套复现还需迁移目录中的标签、权重和人体模型。
+# repoint 文件手册
 
 ## `stage1/` 中的三个数据文件
 
@@ -34,9 +15,9 @@
 | `metadata.json` | 数据集名称、单位、坐标系、拓扑、观测预处理说明，各划分的样本数及点数统计 | 第一次打开包时先读它，确认数据集、划分和单位。坐标以米为单位。 |
 | `faces.npy` | `int32 [13776, 3]`，每行是一个三角面的三个顶点编号，从 0 开始 | 三个编号连接 `vertices.npy[i]` 中的三个顶点。一个包中的所有样本共用这份三角面表。 |
 | `<split>/records.jsonl` | 每行一个 JSON 对象，与其他文件的样本行一一对应 | 查 `source_index` 追溯上游记录。BEHAVE 还记录序列、时间戳和视角。M4Human 记录受试者、动作、中心帧和实际融合的帧号。SLOPER4D 用上游行号。 |
-| `<split>/source_xyz.npy` | `[R, 3]`，把所有样本的有效观测 XYZ 依次连接。BEHAVE 用 float32，另外两套用 float64 | 与 `source_offsets.npy` 一起读取第 `i` 条完整观测，是 RePoint 输入采样的起点。 |
+| `<split>/source_xyz.npy` | `[R, 3]`，把所有样本的有效观测 XYZ 依次连接。BEHAVE 用 float32，另外两套用 float64 | 与 `source_offsets.npy` 一起读取第 `i` 条完整观测，是 repoint 输入采样的起点。 |
 | `<split>/source_offsets.npy` | `int64 [F+1]`，每条观测在 `source_xyz.npy` 中的起止位置 | 第 `i` 条观测取 `xyz[offsets[i]:offsets[i+1]]`，两位置之差就是它的实际点数。 |
-| `<split>/vertices.npy` | `float32 [F, 6890, 3]`，每条记录的完整 GT 人体顶点，和观测在同一坐标系 | `vertices[i]` 与第 `i` 条观测配对。配合 `faces.npy` 可绘制网格，按选定的顶点编号取行则得到第二阶段的 GT 采样点。 |
+| `<split>/vertices.npy` | `float32 [F, 6890, 3]`，每条记录的完整 GT 人体顶点，和观测在同一坐标系 | `vertices[i]` 与第 `i` 条观测配对。配合 `faces.npy` 可绘制网格，按选定的顶点编号取行则得到训练用的 GT 采样点。 |
 
 ### 实际读取一条样本
 
@@ -68,11 +49,11 @@ with (split / "records.jsonl").open() as f:
 print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 ```
 
-三个真实测试集第 0 条观测分别有 **1,024、412、630** 个点（BEHAVE、SLOPER4D、M4Human）。三者的 `gt_vertices.shape` 都是 `(6890, 3)`，`faces.shape` 都是 `(13776, 3)`。观测点与网格顶点在样本层面配对。点与点的对应关系留到第二阶段，由采样和 matching 决定。
+三个真实测试集第 0 条观测分别有 **1,024、412、630** 个点（BEHAVE、SLOPER4D、M4Human）。三者的 `gt_vertices.shape` 都是 `(6890, 3)`，`faces.shape` 都是 `(13776, 3)`。观测点与网格顶点在样本层面配对。点与点的对应关系由训练前的采样和 matching 决定。
 
 ## `labels/` 中的回归和评测标注
 
-`repoint-labels-behave.zip` 对应 BEHAVE 的 SMPL-H，`repoint-labels-sloper4d.zip` 对应 SLOPER4D 的 SMPL，`repoint-labels-m4human.zip` 对应 M4Human 的原生 SMPL-X。Bridge 的点对可以直接从第一阶段几何生成。要训练人体参数回归器或复算关节和网格误差，`python run.py reproduce` 会读取同一数据集的标签包，并按样本顺序与几何配对。
+`repoint-labels-behave.zip` 对应 BEHAVE 的 SMPL-H，`repoint-labels-sloper4d.zip` 对应 SLOPER4D 的 SMPL，`repoint-labels-m4human.zip` 对应 M4Human 的原生 SMPL-X。Bridge 的点对可以直接从已保存的几何生成。要训练人体参数回归器或复算关节和网格误差，`python run.py reproduce` 会读取同一数据集的标签包，并按样本顺序与几何配对。
 
 这些 ZIP 的文件都在压缩包顶层。下表中的 `<split>` 在 BEHAVE、SLOPER4D 分别取 `train`、`test`，在 M4Human 还可取 `val`。例如 `test_centers.npy[i]` 就是测试集第 `i` 个 GT 人体的中心。设 `F` 为该划分的记录数。
 
@@ -80,7 +61,7 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 | --- | --- | --- |
 | `descriptor.json` | 全部 | 标签包的入口。列出数据集、每个划分的记录数和文件名、参考点数、人体模型类型和资产指纹。加载器据此核对本机模型和数据版本。 |
 | `vertex_indices.npy` | 全部 | 一维整数数组，每个元素是公共 6,890 顶点网格上的顶点编号。所有帧复用同一顺序，从完整网格读取已发布回归器所需的 GT 点。BEHAVE、SLOPER4D、M4Human 分别为 1,000、2,000、500 个编号。 |
-| `<split>_source_indices.npy` | 全部 | `[F]`，每一行在上游划分中的记录索引。按同一划分、同一行读取，和第一阶段 `records.jsonl` 的 `source_index` 核对。M4Human 这里指向官方 `p1/s2` 原索引。 |
+| `<split>_source_indices.npy` | 全部 | `[F]`，每一行在上游划分中的记录索引。按同一划分、同一行读取，和几何 `records.jsonl` 的 `source_index` 核对。M4Human 这里指向官方 `p1/s2` 原索引。 |
 | `<split>_records.json` | 全部 | 逐行的身份对照表。需要追溯一条记录时用它查 `cache_index`、`source_index` 和数据集特有的来源信息。 |
 | `<split>_centers.npy` | 全部 | `[F,3]`，每个原生 GT 人体完整网格的顶点均值，单位为米。减去这个中心即可把 GT 点移到人体自身坐标系。 |
 | `<split>_radii.npy` | 全部 | `[F]`，每个原生 GT 人体的顶点到其中心的最大距离，单位为米。干净点云缓存中的 GT 坐标为 `(顶点 − 中心) / 半径`，回归器读取后再按训练配置归一化。M4Human 的中心和半径取自 10,475 顶点的原生 SMPL-X 人体，选点使用映射后的 6,890 顶点网格。 |
@@ -93,24 +74,16 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 | `<split>_indicators.npy` | M4Human | `[F,3]`，三列依次为受试者编号、动作编号、中心帧编号。用它定位样本并核对 P3/S2 划分。 |
 | `<split>_temporal_window_frame_ids.npy` | M4Human | `[F,3]`，记录本条雷达观测在 `t−1、t、t+1` 三个位置实际用到的帧号。缺失的邻帧记为 `-1`，GT 取中心帧。 |
 
-## `weights/` 中训练好的网络
+## 权重
 
-这个目录只有 `UniPoint-weights.zip`（4.89 GiB）。运行 `python run.py reproduce <dataset> --bundle "$BUNDLE"` 时，程序会从中取出所选数据集的权重，校验后放到代码仓库的 `checkpoints/` 中。下表的路径都相对于 ZIP 内的 `checkpoints/`。
+运行 `python run.py reproduce <dataset> --bundle "$BUNDLE"` 时会校验并安装所选模型。下表路径相对于仓库的 `checkpoints/`。
 
-| ZIP 内文件 | 什么时候用、做什么 |
+| 文件 | 用途 |
 | --- | --- |
-| `behave/bridge.pt`、`behave/regressor.pt` | BEHAVE 的 BH-091 实验。前者把 1,000 个观测点恢复为人体表面点，后者从点云估计人体姿态和体型，再由 SMPL-H 生成人体网格。 |
-| `sloper4d/bridge.pt`、`sloper4d/regressor.pt` | SLOPER4D 的 S4-062 实验。前者处理 2,000 点输入，后者预测供 SMPL 解码的姿态和体型。 |
-| `m4human/bridge.pt`、`m4human/regressor.pt` | M4Human 的 M4-033 实验。前者处理 500 点输入，后者预测供 SMPL-X 解码的姿态和体型。 |
-| `pretrain/pt004.pt` | PT-004 最终的指数移动平均（EMA）权重，重新训练 SLOPER4D Bridge 时用作起点。 |
-| `pretrain/pt015_epoch85.pt` | PT-015 第 85 轮的 EMA 权重，重新训练 BEHAVE Bridge 时用作起点。M4Human 的参考 Bridge 从零训练。 |
-| `MANIFEST.json` | 机器可读的总清单。复现入口从中读取权重的 SHA-256、实验编号和历史全测试集指标，用来校验权重和比较结果。 |
-| `README.md` | 给人看的权重说明，列出每组模型的实验来源、用途和手动校验命令。 |
-| `SHA256SUMS` | 八个 `.pt` 的文件校验和。手动完整解压后，在代码仓库根目录运行 `sha256sum -c checkpoints/SHA256SUMS`。 |
-| `manifests/behave.json`、`manifests/sloper4d.json`、`manifests/m4human.json` | 每个下游数据集的权重清单，各自记录 Bridge 与回归器的来源、哈希和该实验的历史全测试集结果。 |
-| `manifests/pt004.json`、`manifests/pt015_epoch85.json` | 两个预训练起点各自的来源、训练进度和文件哈希。 |
-| `manifests/behave.SHA256SUMS`、`manifests/sloper4d.SHA256SUMS`、`manifests/m4human.SHA256SUMS` | 每份只校验对应数据集的两个 `.pt`。例如只解压 BEHAVE 组件时，可运行 `sha256sum -c checkpoints/manifests/behave.SHA256SUMS`。 |
-| `manifests/pt004.SHA256SUMS`、`manifests/pt015_epoch85.SHA256SUMS` | 每份只校验对应的一个预训练 `.pt`，适合单独迁移初始化权重时使用。 |
+| `<dataset>/bridge.pt` | 从观测点云恢复人体表面点。BEHAVE、SLOPER4D、M4Human 分别使用 1,000、2,000、500 点。 |
+| `<dataset>/regressor.pt` | 从恢复点云预测姿态和体型，再用该数据集的人体模型解码。 |
+| `pretrain/synthetic_1000.pt` | 使用 1,000 个合成点预训练，供 BEHAVE 初始化。 |
+| `pretrain/synthetic_300.pt` | 使用 300 个合成点预训练，供 SLOPER4D 初始化。M4Human 从零训练。 |
 
 ## `assets/` 中的人体模型、拓扑映射与细化先验
 
@@ -118,7 +91,7 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 
 | 文件 | 什么时候用、做什么 |
 | --- | --- |
-| `smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` | 三个数据集共用的中性 SMPL 模板。第二阶段的标准训练配方在模板上选择固定的一组 GT 顶点编号，再从每帧人体网格取出这些顶点。 |
+| `smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` | 三个数据集共用的中性 SMPL 模板。采样时先在模板上选取一组固定的 GT 顶点编号，再从每帧人体网格取出这些顶点。 |
 | `smpl/basicmodel_m_lbs_10_207_0_v1.1.0.pkl` | SLOPER4D 的男性 SMPL 模型。把该数据集的参考拟合或网络预测解码为人体顶点和关节。 |
 | `smplh/SMPLH_male.pkl`、`smplh/SMPLH_female.pkl` | BEHAVE 的男性、女性 SMPL-H 模型，按样本的性别标签选择。 |
 | `smplx/SMPLX_MALE.npz`、`smplx/SMPLX_FEMALE.npz`、`smplx/SMPLX_NEUTRAL.npz` | M4Human 的男性、女性、中性 SMPL-X 模型。按记录的模型类别解码，原生网格有 10,475 个顶点。 |
@@ -128,7 +101,7 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 
 ## 运行后，新服务器上会多出哪些文件？
 
-下面的路径从代码仓库根目录算起。`data/<dataset>/geometry/` 是第一阶段 ZIP 解压后的目录。其余是运行命令后在本地生成的文件。
+下面的路径从代码仓库根目录算起。`data/<dataset>/geometry/` 是几何 ZIP 解压后的目录。其余是运行命令后在本地生成的文件。
 
 ### `data/<dataset>/bridge/` 中的训练点对
 
@@ -152,7 +125,7 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 | `metadata.json` | 记录本机人体模型路径、标签和几何指纹、已准备的划分和数组名。评测器借此核对数据与权重。 |
 | `<split>_points.npy` | 从完整 GT 网格选出的参考顶点，用 GT 自身的中心和半径归一化，用于回归器的干净点云输入。Bridge 目录下的同名文件采用观测坐标系和匹配后的顺序。 |
 | `<split>_sensor_centers.npy`、`<split>_sensor_radii.npy` | 每条观测的中心和半径，供评测还原物理尺度。 |
-| `<split>_sensor_points.npy` | SLOPER4D、M4Human 缓存固定点数的归一化观测。BEHAVE 的基准评测逐条读取第一阶段点云，按原评测种子直接选点。 |
+| `<split>_sensor_points.npy` | SLOPER4D、M4Human 缓存固定点数的归一化观测。BEHAVE 的基准评测逐条读取已保存的观测点云，按原评测种子直接选点。 |
 
 ### 在 `runs/<dataset>/` 查看模型输出
 
@@ -165,5 +138,7 @@ print(record["source_index"], observed.shape, gt_vertices.shape, faces.shape)
 | `test/original_50/predicted_points.npy`、`test/original_input/predicted_points.npy` | 看恢复效果时取前者，逐点输出为归一化 XYZ。后者存入回归器前的实测点，可与恢复结果比较。 |
 | `test/metrics_bridge.json`、`test/sensor_input_manifest.json`、条件目录内的 `progress.json` | BEHAVE 额外输出 Bridge 指标和传感器输入来源。SLOPER4D、M4Human 的条件目录用 `progress.json` 保存续跑位置。 |
 | `refine/identity.json`、`refine/batches/<起始行>-<结束行>.npz`、`refine/summary.json` | 分别保存细化的输入和设置、每批拟合参数和逐帧误差、全体样本细化前后的平均指标。批文件保存姿态、体型、平移、尺度和对应的来源编号。 |
+
+用 `python run.py visualize behave` 并排查看同一测试样本的观测点和恢复点，图片写入 `runs/behave/points.png`。想看其他样本，添加 `--index 12` 这样的行号。
 
 用 `--max-samples 1` 时，到 `test/debug_first_000001/` 和 `refine/debug_first_000001/` 找这次单帧测试的文件。要对照历史成绩，看完整测试的 `test/summary.json` 与 `refine/summary.json`。

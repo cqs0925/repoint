@@ -4,53 +4,45 @@
 
 ## 1. Overview
 
-repoint restores human body-surface points from sparse depth-camera, LiDAR or mmWave radar observations. The UniPoint Bridge outputs a point cloud. Its paired regressor and body model can also recover a mesh and joints. The entry point is `python run.py`. [Training, testing and ablations](docs/workflows.md) · [MIT source license](LICENSE)
+repoint reconstructs the surface of a human body from a sparse depth-camera, LiDAR or mmWave radar point cloud. A body regressor estimates the mesh and joints from the restored points.
 
-**New server:** clone this repository and copy the private `repoint-reproduction/` bundle. One command runs the released checkpoint and compares the full test metrics. [Reproduce the reference results](docs/reproduce.md) · [File guide (中文)](docs/files.zh-CN.md)
+## 2. Environment
 
-## 2. Runtime and dependencies
+On Linux with Python 3.10, CUDA 12.6 and a BF16-capable NVIDIA GPU, run `python -m pip install -r requirements.txt` to install PyTorch 2.6 and the core dependencies. Install Chumpy to read legacy SMPL files and Open3D if you generate synthetic pretraining data.
 
-The reference setup is Linux, Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. The default Bridge training recipes use a BF16-capable NVIDIA GPU. For point-cloud inference on CPU, replace `cu126` with `cpu` below. [PyTorch builds](https://pytorch.org/get-started/previous-versions/#v260)
+## 3. Body models and checkpoints
 
-```bash
-python3.10 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install --no-deps torch==2.6.0 --index-url https://download.pytorch.org/whl/cu126
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -p 'test_bridge.py'
-```
+Download the body model for each dataset from its official model website. The table shows full-test errors for each dataset’s paired `bridge.pt` and `regressor.pt` checkpoints, in millimetres.
 
-Point inference requires only PyTorch and NumPy 1.23.5. The requirements file also pins SciPy, Matplotlib, smplx, and the LMDB and MessagePack libraries used by M4Human. Legacy SMPL pickles need Chumpy 0.70. Synthetic data generation needs Open3D 0.18.0. [Requirements](requirements.txt) · [Install Chumpy](docs/data.md#runtime-for-body-models) · [Install Open3D](docs/pretraining.md#inputs)
+| Dataset | Ground truth for evaluation | MPJPE / PA-MPJPE / PVE | After refinement (same order) |
+| --- | --- | --- | --- |
+| BEHAVE | SMPL-H (male and female) | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
+| SLOPER4D | SMPL v1.1 (male) | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
+| M4Human | Native SMPL-X (male, female, neutral) | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
 
-## 3. Required assets
+## 4. Data and usage
 
-**Body models.** The reference recipes decode dataset fits using the files below. They use a neutral SMPL v1.1 template to choose target vertex IDs for training. An already prepared example contains the posed mesh itself. [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
+Each example pairs an observed point cloud with its ground-truth mesh. For the file layout, dataset statistics and sampling and matching procedure, see the [data guide](docs/data.md).
 
-| Dataset or task | Files |
-| --- | --- |
-| BEHAVE | Male and female SMPL-H |
-| SLOPER4D | Male SMPL v1.1 |
-| M4Human | Male, female and neutral SMPL-X, plus the SMPL-X → SMPL vertex correspondence matrix |
-| Optional mesh refinement | Eight-component pose prior, `gmm_08.pkl` |
-
-**Trained weights.** Each downstream dataset has a ZIP of about 0.98 GiB containing `bridge.pt` and `regressor.pt`. To retrain, BEHAVE also needs PT-015 epoch 85 and SLOPER4D needs the final PT-004 weights. M4Human trains from scratch. The combined ZIP contains all eight checkpoints (4.89 GiB). A public download is currently unavailable. [Weight inventory and SHA-256](docs/distribution.md#trained-checkpoints) · [Run the BEHAVE demo](demo/README.md)
-
-## 4. Dataset and training preprocessing
-
-**The dataset ZIPs contain Stage 1 geometry only.** BEHAVE and SLOPER4D retain their SS-HMR observations, including upstream human filtering, point limits and any temporal processing. M4Human uses its three-frame radar fusion and outlier filtering. Each record stores **all available XYZ observations before repoint sampling** and the **complete GT body mesh** in the same metric frame. Records retain their split and sample identity. Triangle faces are shared across meshes with the same topology. The archives are packaged locally. Readers with authorized upstream data can build them with `export-geometry`.
-
-| Dataset | Train / val / test examples | Observed points per record | Full GT mesh | Stage 1 ZIP |
-| --- | --- | ---: | --- | ---: |
-| BEHAVE | 22,838 / — / 9,179 | 177–1,024 | SMPL-H, 6,890 vertices | 2.57 GiB |
-| SLOPER4D | 22,840 / — / 9,788 | 98–1,024 | SMPL, 6,890 vertices | 2.34 GiB |
-| M4Human | 74,140 / 5,104 / 19,938 | 30–1,275 | Center-frame SMPL-X mapped to SMPL, 6,890 vertices | 7.15 GiB |
-
-**Stage 2 is part of the repoint method.** Sample `N` points independently from the observation and its GT mesh. Normalize both using the observation's center and radius, then reorder the sampled targets with Hungarian matching. The default `N` is 1,000 for BEHAVE, 2,000 for SLOPER4D and 500 for M4Human. Generate these training pairs locally. The same Stage 1 package supports ablations of input sampling, GT sampling, point count and matching.
+The examples use BEHAVE. Substitute `sloper4d` or `m4human` for the other datasets, and replace `/data/repoint-reproduction` with the directory containing your data, labels, body models and checkpoints.
 
 ```bash
-unzip repoint-stage1-behave.zip -d data/behave/geometry
-python run.py sample-pairs behave --neutral-smpl /path/to/SMPL_NEUTRAL.pkl
+# Evaluate the supplied checkpoints on the full test set.
+python run.py reproduce behave --bundle /data/repoint-reproduction
+
+# Compare the observed and restored point clouds in runs/behave/points.png.
+python run.py visualize behave
 ```
 
-[Preprocessing and ablation commands](docs/data.md) · [Sampling and matching code](scripts/prepare/geometry_pairs.py) · [Archive inventory, sizes and distribution terms](docs/distribution.md)
+To train your own models, run the following commands.
+
+```bash
+# Sample points from each observation and its mesh, then match them for training.
+python run.py reproduce behave --bundle /data/repoint-reproduction --prepare-training
+
+# Train the point-cloud restoration model.
+python run.py train behave
+
+# Train the body regressor.
+python run.py regressor behave
+```

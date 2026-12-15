@@ -12,8 +12,9 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from unipoint.models.factory import denoiser_from_checkpoint, process_type
-from unipoint.training import bridge as train_large
+from repoint.models.factory import denoiser_from_checkpoint, process_type
+from repoint.training import bridge as train_large
+from scripts.checkpoint_files import OLD_PARENTS
 
 
 def assert_same(test, left, right):
@@ -43,7 +44,7 @@ class BridgeTrainingTests(unittest.TestCase):
         torch.set_num_threads(cls.previous_threads)
 
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="unipoint_bridge_training_")
+        self.temporary = tempfile.TemporaryDirectory(prefix="repoint_bridge_training_")
         self.addCleanup(self.temporary.cleanup)
         self.directory = Path(self.temporary.name)
         rng = np.random.default_rng(47)
@@ -80,6 +81,28 @@ class BridgeTrainingTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             train_large.main(["--config", str(self.config_path), "--output-dir", str(output),
                               "--device", "cpu", *extra])
+
+    def test_renamed_parent_resume_checks_bytes_and_all_other_settings(self):
+        directory = self.directory / "pretrain"
+        directory.mkdir()
+        current = directory / "synthetic_300.pt"
+        current.write_bytes(b"released parent")
+        historic = directory / OLD_PARENTS[current.name]
+        original = {"checkpoint": str(historic), "weights": "ema"}
+        config = {"initialization": {**original, "checkpoint": str(current)}}
+        restored = {
+            "training_config": {"initialization": original},
+            "initialization": {"checkpoint": str(historic), "sha256": train_large.file_sha256(current)},
+        }
+        self.assertTrue(train_large.resume_config_matches(restored, config))
+        self.assertFalse(train_large.resume_config_matches(restored, {**config, "other": 3}))
+        other_weights = {**config["initialization"], "weights": "model"}
+        self.assertFalse(train_large.resume_config_matches(restored, {"initialization": other_weights}))
+        current.write_bytes(b"different parent")
+        self.assertFalse(train_large.resume_config_matches(restored, config))
+        current.unlink()
+        self.assertFalse(train_large.resume_config_matches(restored, config))
+        self.assertTrue(train_large.resume_config_matches(restored, restored["training_config"]))
 
     def test_metric_training_exports_coordinate_identity_with_finite_endpoint_probes(self):
         normalization = {"name": "source_center_fixed_metric_v1", "scale_m": 1.0, "unit": "meters"}

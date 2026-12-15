@@ -2,8 +2,6 @@
 
 [简体中文](reproduce.zh-CN.md)
 
-Use the GitHub checkout and the private `repoint-reproduction/` directory. The directory contains the Stage 1 datasets, benchmark labels, trained checkpoints and body assets for the owner's authorized machines. On the source machine, copy the **whole directory** to the destination, e.g. `rsync -aP repoint-reproduction/ user@server:/data/repoint-reproduction/`. Public availability and source-specific terms are listed in the [distribution guide](distribution.md). [File guide (中文)](files.zh-CN.md)
-
 ## Install
 
 On the destination, use Linux, Python 3.10 and a CUDA GPU with BF16 support. The reference environment uses Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. Run from a fresh checkout. Change the bundle path below to match your server.
@@ -13,7 +11,6 @@ export BUNDLE=/data/repoint-reproduction
 (cd "$BUNDLE" && sha256sum -c SHA256SUMS)
 git clone https://github.com/cqs0925/repoint.git
 cd repoint
-git checkout --detach "$(cat "$BUNDLE/SOURCE_COMMIT")"
 
 python3.10 -m venv .venv
 source .venv/bin/activate
@@ -40,32 +37,31 @@ Full-run metrics are in `runs/<dataset>/test/summary.json` and `runs/<dataset>/r
 
 | Dataset | Test frames | Raw MPJPE / PA-MPJPE / PVE (mm) | Refined MPJPE / PA-MPJPE / PVE (mm) |
 | --- | ---: | --- | --- |
-| BEHAVE · BH-091 | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
-| SLOPER4D · S4-062 | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
-| M4Human · M4-033 | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
+| BEHAVE | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
+| SLOPER4D | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
+| M4Human | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
 
 In an isolated checkout, the first 32 held-out observations of each dataset reproduced the archived full run’s restored points and all three raw per-frame metrics exactly. After 500 fitting steps, the largest absolute difference in the three batch means was 0.02211 mm (BEHAVE), 0.01016 mm (SLOPER4D) and below 0.000001 mm (M4Human). The table above gives the archived full-test results.
 
-## Retrain from Stage 1
+## Retrain from saved geometry
 
 ```bash
 python run.py reproduce behave --bundle "$BUNDLE" --prepare-training
 python run.py train behave
 python run.py regressor behave
-python run.py test behave --unipoint-checkpoint runs/behave/train/ema.pt \
+python run.py test behave --repoint-checkpoint runs/behave/train/ema.pt \
   --regressor-checkpoint runs/behave/regressor/final.pt --output-dir runs/behave/retrained-test
 ```
 
-The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. Stage 1 stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same Stage 1 archive. [Sampling and ablation commands](data.md#sampling-ablations)
+The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. saved geometry stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same geometry archive. [Sampling and ablation commands](data.md#sampling-ablations)
 
 ## Contents of the transfer directory
 
 | Path | Role |
 | --- | --- |
-| `stage1/repoint-stage1-<dataset>.zip` | Processed observation before RePoint sampling and complete GT mesh |
+| `stage1/repoint-stage1-<dataset>.zip` | Processed observation before repoint sampling and complete GT mesh |
 | `labels/repoint-labels-<dataset>.zip` | Ordered native fits, benchmark scale and split identity used by the body metrics |
-| `weights/UniPoint-weights.zip` | Three Bridge/regressor pairs, two pretraining parents and historical full-test metrics |
+| `weights/*-weights.zip` | Three Bridge/regressor pairs, two pretraining parents and historical full-test metrics |
 | `assets/{smpl,smplh,smplx,transfer}/`, `assets/gmm_08.pkl` | Licensed body decoders, neutral sampling template, numeric topology transfer and refinement prior |
-| `SOURCE_COMMIT`, `SHA256SUMS` | Matching Git version and transfer checksums |
 
-Keep the bundle available at the same path after setup. The checkout holds the extracted geometry, checkpoints, locally derived caches and results. The benchmark reads the body assets from the bundle. Its test-only cache is `data/<dataset>/benchmark-test/`. [Stage 1 format and provenance](data.md) · [Model, training and evaluation protocols](workflows.md)
+Keep the bundle available at the same path after setup. The checkout holds the extracted geometry, checkpoints, locally derived caches and results. The benchmark reads the body assets from the bundle. Its test-only cache is `data/<dataset>/benchmark-test/`. [geometry format and provenance](data.md) · [Model, training and evaluation protocols](workflows.md)

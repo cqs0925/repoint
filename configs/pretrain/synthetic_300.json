@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "model_config": {
+    "hidden_dim": 768,
+    "depth": 24,
+    "num_heads": 12,
+    "mlp_ratio": 4.0,
+    "dropout": 0.0,
+    "tokenizer": "pointnet_group",
+    "num_groups": 128,
+    "group_size": 32,
+    "tokenizer_backend": "auto"
+  },
+  "data": {
+    "train_path": "../../data/pretrain/synthetic_300/metadata.json",
+    "train_source_path": "../../data/pretrain/synthetic_300/metadata.json",
+    "validation_path": "../../data/pretrain/synthetic_300/metadata.json",
+    "validation_source_path": "../../data/pretrain/synthetic_300/metadata.json"
+  },
+  "training": {
+    "epochs": 100,
+    "batch_size": 1344,
+    "lr": 0.0002,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "weight_decay": 0.01,
+    "warmup_epochs": 0,
+    "min_lr": 1e-05,
+    "ema_decay": 0.995808598531185,
+    "grad_clip": 1.0,
+    "precision": "bf16",
+    "num_workers": 4,
+    "seed": 17,
+    "checkpoint_every_steps": 710,
+    "log_every_steps": 142,
+    "probe_samples": 256,
+    "probe_times": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "sample_every_epochs": 1,
+    "sample_count": 3,
+    "sample_steps": 50,
+    "sample_method": "ddpm",
+    "sample_up_axis": "z",
+    "sample_visualization": false,
+    "warmup_steps": 100,
+    "checkpoint_every_epochs": 0,
+    "micro_batch_size": 336
+  },
+  "model_type": "schrodinger_bridge",
+  "bridge_config": {
+    "noise_scale": 0.05,
+    "interval": 1000,
+    "beta_min": 0.1,
+    "beta_max": 1.0,
+    "t_eps": 0.05,
+    "endpoint_frame": "source_frame_v1"
+  },
+  "corruption_config": {
+    "dropout": 0.2,
+    "occlusion": 0.2,
+    "depth_jitter": 0.015,
+    "depth_axis": 2,
+    "outlier_fraction": 0.02,
+    "outlier_scale": 0.25
+  }
+}

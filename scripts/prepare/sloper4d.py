@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from unipoint.models.native_body import NativeBodyDecoder
-from unipoint.modules.body_sampling import native_body_fps, sample_input_indices
+from repoint.models.native_body import NativeBodyDecoder
+from repoint.modules.body_sampling import native_body_fps, sample_input_indices
 from .cache import asset, open_split, parser_for, publish
 from .source_frame import atomic_json
 

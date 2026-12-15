@@ -5,10 +5,10 @@ from pathlib import Path
 
 import numpy as np
 
-from unipoint.modules.body_sampling import native_body_fps, sample_input_indices
-from unipoint.modules.sampling_projection import load_sampling_projection, project_numpy
-from unipoint.modules.sensor_filtering import filter_with_sparse_fallback
-from unipoint.modules.temporal_points import fuse_measured_frames, temporal_window_plan
+from repoint.modules.body_sampling import native_body_fps, sample_input_indices
+from repoint.modules.sampling_projection import load_sampling_projection, project_numpy
+from repoint.modules.sensor_filtering import filter_with_sparse_fallback
+from repoint.modules.temporal_points import fuse_measured_frames, temporal_window_plan
 from .cache import asset, open_split, parser_for, publish
 from .radar_records import (BodyReconstructor, FEMALE_SUBJECTS, M4Source, PROTOCOL, body_manifest,
                             calibrate_parameters, read_official_indices, unpack_ndarray)

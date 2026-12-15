@@ -10,7 +10,7 @@ import tempfile
 import numpy as np
 import torch
 
-from unipoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
+from repoint.datasets.target_matching import random_target_permutation, sinkhorn_barycentric_target
 from .source_frame import atomic_json, sha256_file
 
 RANDOM_SEED = 170023

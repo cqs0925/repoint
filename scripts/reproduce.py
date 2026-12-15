@@ -14,10 +14,12 @@ import tempfile
 import zipfile
 import zlib
 
+from scripts.checkpoint_files import parent_members
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BODY_DIR = {"behave": "smplh", "sloper4d": "smpl", "m4human": "smplx"}
-PARENT = {"behave": "pt015_epoch85.pt", "sloper4d": "pt004.pt"}
+PARENT_POINTS = {"behave": 1000, "sloper4d": 300}
 CHUNK = 4 * 1024 * 1024
 
 
@@ -65,13 +67,18 @@ def install_geometry(archive, destination):
 
 def install_weights(archive, dataset):
     wanted = [f"checkpoints/{dataset}/{file}.pt" for file in ("bridge", "regressor")]
-    if dataset in PARENT:
-        wanted.append("checkpoints/pretrain/" + PARENT[dataset])
     with zipfile.ZipFile(archive) as source:
         manifest = json.loads(source.read("checkpoints/MANIFEST.json"))
         files = {item["path"]: item for item in manifest["files"]}
-        for name in wanted:
-            target = ROOT / name
+        members = {name: name for name in wanted}
+        if dataset in PARENT_POINTS:
+            count = PARENT_POINTS[dataset]
+            parents = parent_members(manifest, count)
+            if len(parents) != 1:
+                raise ValueError(f"Expected one {count}-point training initialization in {archive}")
+            members[f"checkpoints/pretrain/synthetic_{count}.pt"] = parents.pop()
+        for destination, name in members.items():
+            target = ROOT / destination
             expected = files[name]["sha256"]
             if target.exists():
                 if sha256(target) != expected:
@@ -99,7 +106,11 @@ def prepare(dataset, bundle, training, workers):
     home.mkdir(exist_ok=True, parents=True)
     geometry_zip = bundle / "stage1" / f"repoint-stage1-{dataset}.zip"
     labels = bundle / "labels" / f"repoint-labels-{dataset}.zip"
-    weights = bundle / "weights/UniPoint-weights.zip"
+    weights = bundle / "weights/repoint-weights.zip"
+    if not weights.exists():
+        archives = list(weights.parent.glob("*-weights.zip"))
+        if len(archives) == 1:
+            weights = archives[0]
     models = bundle / "assets" / BODY_DIR[dataset]
     projection = bundle / "assets/transfer/smplx_to_smpl_numeric.npz"
     for path in (geometry_zip, labels, weights, models):
@@ -146,7 +157,7 @@ def report(raw_dir, fit_dir, reference, expected_count):
                 or summary["full_test"] != full):
             raise ValueError("Incomplete evaluation or unexpected split coverage")
     raw_metrics = raw["conditions"]["original_50"]["mean"]
-    print(f"{reference['run']}: {expected_count}/{reference['samples']} test records", flush=True)
+    print(f"{expected_count}/{reference['samples']} test records", flush=True)
     for stage, actual, key in (("before", raw_metrics, "before_refinement_mm"),
                                ("after", fitted["after"], "after_refinement_mm")):
         for metric, value in reference[key].items():
