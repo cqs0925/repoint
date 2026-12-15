@@ -6,7 +6,7 @@
 
 repoint restores human body-surface points from sparse depth-camera, LiDAR or mmWave radar observations. The UniPoint Bridge outputs a point cloud. Its paired regressor and body model can also recover a mesh and joints. The entry point is `python run.py`. [Training, testing and ablations](docs/workflows.md) · [MIT source license](LICENSE)
 
-**New server:** clone this repository and copy the private `repoint-reproduction/` bundle. One command runs the released checkpoint and compares the full test metrics. [Reproduce the reference results](docs/reproduce.md)
+**New server:** clone this repository and copy the private `repoint-reproduction/` bundle. One command runs the released checkpoint and compares the full test metrics. [Reproduce the reference results](docs/reproduce.md) · [File guide (中文)](docs/files.zh-CN.md)
 
 ## 2. Runtime and dependencies
 

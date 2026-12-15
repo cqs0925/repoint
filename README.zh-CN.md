@@ -6,7 +6,7 @@
 
 repoint 把深度相机、激光雷达或毫米波雷达测得的稀疏人体点云恢复为身体表面点。UniPoint Bridge 输出点云，配套回归器和人体模型可进一步输出网格与关节。统一入口是 `python run.py`。[训练、测试和消融](docs/workflows.md) · [源码 MIT 许可](LICENSE)
 
-**换服务器复现：** 克隆本仓库，复制私有迁移目录 `repoint-reproduction/`，一条命令即可用已有权重复算测试指标。[新服务器复现步骤](docs/reproduce.zh-CN.md)
+**换服务器复现：** 克隆本仓库，复制私有迁移目录 `repoint-reproduction/`，一条命令即可用已有权重复算测试指标。[新服务器复现步骤](docs/reproduce.zh-CN.md) · [数据和模型逐文件说明](docs/files.zh-CN.md)
 
 ## 2. 运行环境
 

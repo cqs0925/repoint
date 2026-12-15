@@ -2,7 +2,7 @@
 
 [简体中文](reproduce.zh-CN.md)
 
-Use the GitHub checkout and the private `repoint-reproduction/` directory. The directory contains the Stage 1 datasets, benchmark labels, trained checkpoints and body assets for the owner's authorized machines. On the source machine, copy the **whole directory** to the destination, e.g. `rsync -aP repoint-reproduction/ user@server:/data/repoint-reproduction/`. Public availability and source-specific terms are listed in the [distribution guide](distribution.md).
+Use the GitHub checkout and the private `repoint-reproduction/` directory. The directory contains the Stage 1 datasets, benchmark labels, trained checkpoints and body assets for the owner's authorized machines. On the source machine, copy the **whole directory** to the destination, e.g. `rsync -aP repoint-reproduction/ user@server:/data/repoint-reproduction/`. Public availability and source-specific terms are listed in the [distribution guide](distribution.md). [File guide (中文)](files.zh-CN.md)
 
 ## Install
 
