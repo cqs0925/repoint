@@ -1,0 +1,132 @@
+{
+  "behave": {
+    "labels_sha256": "72e85b858f895afba9be4bc23045edeb0d497e3dfa8d232f0083a827c327a1b9",
+    "geometry_files": {
+      "faces.npy": "dbc05fcd8ae814277543e9cf338f6b6c661d79fd810ee9816713eedb6438523d",
+      "metadata.json": "9caae31a9327b01cea768c9520d701453702620cba1e86d68541a705f712ad54",
+      "test/records.jsonl": "434d78e425ccc2f21e3647dbcca9b3a8e0e752e388c48dbbf5d3d5271ae2edce",
+      "test/source_offsets.npy": "b866cd290770021fad9fc2e7d6abf089926df6d16916aa5f5fb7e86ed084a6f1",
+      "test/source_xyz.npy": "d8f4716c53c484104b96c5f5128ea26b3851d3a5138bd86ca774ef2ce2469277",
+      "test/vertices.npy": "017bb1a61744bf65b27c1436d6ff44e18fbcb0faf5ef7386a85d901168a41d03",
+      "train/records.jsonl": "ebd8d6d12abb459d69cf7af170d960bab939eebf63990d6696f85cc568c78342",
+      "train/source_offsets.npy": "e0e8a6b8e2f8022920a7b420d1376e378cec79e77a26922e38a0f757bf5ef684",
+      "train/source_xyz.npy": "159a856036552f3df5b1a0932660e9d07be18464f4a7f11e667d021ef5ad36a4",
+      "train/vertices.npy": "18e772beea55c19a342cbaccd798b599fde228cb1e828a0a8b8cb593b39aa01b"
+    },
+    "label_files": {
+      "descriptor.json": "1cf173627d709eee4d959d22bd3d034f0f10f3da052692e88501d722de3c0728",
+      "test_centers.npy": "5f34464c1a4a6c93ff70ed85660021c3f9d5cdef79a94a55924c535ec504f0e7",
+      "test_fits.npz": "adae7c3930fca6d77fd165f360a799faa508ae665ca89d5f9121d0c3631bcc2c",
+      "test_radii.npy": "21fb852f9d2ef3c876f0491cf87f9fd36010de22f009cbfad66e789d497f5e12",
+      "test_records.json": "080739014b45a81f8e2f0f0c0ec7f7dbcbcce3e78985ca8adc4fa25cfbe9587c",
+      "test_source_indices.npy": "334d666aebc272561b610b88188bc9e7ec3733583b8e65e2125099b4baed8686",
+      "train_centers.npy": "312e86f8533a713916c3735df406dcd18eae67bc2bb544866a0837a4ac73b79f",
+      "train_fits.npz": "b4a388644df263d3d79b030141af605f80f6121924064d6ac92bf45b4541d128",
+      "train_radii.npy": "bb3a23c290af556143e882e8829b4e3b18c623ef1974a78a8b484193b43baffd",
+      "train_records.json": "2ba306b1f87ac732c3f3b872f9262c0db96c241c6dd6186f7b730251dfa34560",
+      "train_source_indices.npy": "93092e78b77907118ad1e80e5aad816a794bee51571292492f0ff52507f08e40",
+      "vertex_indices.npy": "ced4b0b8bdc30253bf104693f27b7f146a72a5db5ac63e3ffc219f0ecbb1bf38"
+    },
+    "source_sha256": {
+      "train": "a41d2f7f4a0d0e193571b4bdde75040f64223d2a960cd6246f1c3d180b65d5ee",
+      "test": "67465c1e5867a6b2cdb819e1b2e3ba5bc57d40af347891d46a1046dadbfc93d4"
+    }
+  },
+  "sloper4d": {
+    "labels_sha256": "07cc94db733b4e5012e6a13c3dc6748c4388658c97c6bb9d4bb431275e9cb07f",
+    "geometry_files": {
+      "faces.npy": "dbc05fcd8ae814277543e9cf338f6b6c661d79fd810ee9816713eedb6438523d",
+      "metadata.json": "95e460154265f944efa675bfdb5e3009bfbb7b48c68067e4c278b64c0f29478d",
+      "test/records.jsonl": "d9652d41dc0412496891881fe350bff854f9902e5fb1df558c8e342495c9c655",
+      "test/source_offsets.npy": "cb17b45eb6ca7896d04944197c828f973c919c642f5d96956b40a83d31fde8ee",
+      "test/source_xyz.npy": "a7701fe2d82792bee66f6b9c5e2dd64f29e83068e7f44f287ba5541eecd74a3b",
+      "test/vertices.npy": "ce5f5790c74dea9b79b944d7a7fb87a6eaf55ec13cc0ba14e06a5b1d6f169dab",
+      "train/records.jsonl": "de2e3c749c80dc92dd1b1a7b8c2dbbca82f8549d9f8e419a216dadf322c85250",
+      "train/source_offsets.npy": "f913846e3cb95e7f6479866beefbc3b2f9914cd77d08ba98fc4417a5f324e3eb",
+      "train/source_xyz.npy": "df358e045337a236a4148141f02b64db5849d926f2d74bdb65897afd15935419",
+      "train/vertices.npy": "0bf1320848e5b5649a3d1cdfaf30a26ae7b2f5e54ed09b99d770d2694dcdf212"
+    },
+    "label_files": {
+      "descriptor.json": "388e1db4e5b30fb88fee20d5358814f1d1b9a7033699b1aaa5f48eea3aca97c5",
+      "test_betas.npy": "50e63b133139fe190e173a52c49b5048e33b60a7f7984fd2f947ad6c162666e2",
+      "test_centers.npy": "50dcc8fb2bd8bc212ab07533024fcc1f040a10be615b4857e4906305ac55442a",
+      "test_genders.npy": "78be0f91d337a0a4461021c1800af23b81a8bf043a08702bb17d1ca8765bd845",
+      "test_pose.npy": "a6408eced33f486168f2cdffbf4cfb1c2c70b912e32c5114332dfccfc180c5e3",
+      "test_radii.npy": "cb49387a966c36e00ae48edea1f02cdf526f795697168e83c0e64cacc29f5837",
+      "test_records.json": "9698da043faecfcfa8cf13d58f86bf103e4245c19c9744a4b4b73170179a056d",
+      "test_source_indices.npy": "0e26eacebbc0b917ef890c5a80137741cb43b3bf7fda8a71c019ac7699786d0f",
+      "test_trans.npy": "8ad7b127499b63b52975160c14bde0039dde36020fcdcb1422d4c08159f731ba",
+      "train_betas.npy": "a08ace2b4c057c9a740e7c02d44117efb715598ef57d7335feeda13c10ed027a",
+      "train_centers.npy": "5697307ba254f314db8fe47aac6d17842be7736e1e1079f22b032e6a878aedf2",
+      "train_genders.npy": "dd83a1eca99fbcc344ffc5e8dfe507c2e30612357140ef2da230df44b2b190b9",
+      "train_pose.npy": "314f944bfa7f0ebab5a7a5d5440451e75cfead2327e046df2a1e1c62092fb7e4",
+      "train_radii.npy": "0409dbe58fce24d3c395b046a9955267401be8bc7e4d53138da7831bf52c5b6d",
+      "train_records.json": "92bcb6f2af4a7725f93be5cfc0935d7763c7d068c8cdfba00f8e33bc7a757198",
+      "train_source_indices.npy": "bf32af6cfd9d61acaee4fd65b4cefee4a3701782569017395738800c649aba61",
+      "train_trans.npy": "bb91444c63ea598e9608f2581b829b9863247d5bd0ac5a7bbc03af02df64c78a",
+      "vertex_indices.npy": "ed1ec83137a19664fb21b9f6836134171f23788c001bf04490b0ffa0a7692f41"
+    },
+    "source_sha256": {
+      "train": "cebf3fc69debbbada6f3d611f7bf648fda61854ed802a5705304515977fc6248",
+      "test": "e1aa9474517e3d4c7ff7cb2740ce669cc1bf95c62a19b6892a8057f4d28821e0"
+    }
+  },
+  "m4human": {
+    "labels_sha256": "ac08bf18b4ed8b1c76eb1762637383cd4ca9b385602987476bb8dba60b7e12e9",
+    "geometry_files": {
+      "faces.npy": "dbc05fcd8ae814277543e9cf338f6b6c661d79fd810ee9816713eedb6438523d",
+      "metadata.json": "a3684522d8126bdc9e3aa46fe139b32230e42a1d3fbac6b1362e5c8bc9680974",
+      "test/records.jsonl": "4ff3a39f3d5e7dd2768a531c379e2d3a6f3a945acacc086e2249e298946b8efe",
+      "test/source_offsets.npy": "4acd831a1dd71d828bc8c495eb8930e731b3fef91bce87bee0d5e87d80741d55",
+      "test/source_xyz.npy": "0a1b8b636e8cf15e286366ecd7db3a259c64fa18c2007ecc3c4fd8017eab3475",
+      "test/vertices.npy": "84aa9a0d7e97c58f102c2bda5c3ddbeb47a93f479b6f892f103fa54e3fbc02a9",
+      "train/records.jsonl": "b78dcbda2928ca16c4c2bc3b2a64a574f4237487c4f68739682b0ed14e94b6ce",
+      "train/source_offsets.npy": "7c92c6c25c45cc2ae6f7e64198068dc719825b1343892afca6d3f13dd88a28d2",
+      "train/source_xyz.npy": "0028913252ad8f170df289e708ebb315cdd75aefc98921197ea1d8cda3dfac8a",
+      "train/vertices.npy": "8d7d25d3a5a34fbef0c6c31fc202c18b54aa0ab08ef6aa9640fc8a238e9990be",
+      "val/records.jsonl": "4f08a50eb410b65d8525a21d2356797b59ecbae5769ccd347c826b0fb0fb1d56",
+      "val/source_offsets.npy": "44640caa08effe5ff66d995eb41a5ff748813a572129d17a22c8dc70d944a2ef",
+      "val/source_xyz.npy": "88b5351e8dd2360dc253b4621627bb1f33c09336d9dd7e0881261edc08cd8487",
+      "val/vertices.npy": "43ff874937ee6bf63d424c602817165efe557e01e39474ea2b0287e818f3e502"
+    },
+    "label_files": {
+      "descriptor.json": "e4049266411b6dda205fba196c2858a606fe844eb073b290c63ec2de9bd3c117",
+      "test_betas.npy": "dc14b79932180799092dfcc9f64180ac0da95fb58683103eb0e710c042a12dc3",
+      "test_centers.npy": "a74b0221d1958109aa6c206698793ae3f79a6aa5a9ece314d737781de3255810",
+      "test_genders.npy": "c139f864d4eacf3a98b780feae92ef9068820891cc7b9566d5ad2938b7cc4368",
+      "test_indicators.npy": "0b9038c67b24287fe8e3c78cad42fefed59a6830acb10cd63214a5fc37919a26",
+      "test_pose.npy": "8c0f838fa4bca886b83efc2152781911a4e870f4d9d74e08ce6229e9e2129b13",
+      "test_radii.npy": "52a4f6d959b511518f96a7cb48fc9b4bb3ae7abaef4ed22514fff25009c78f4e",
+      "test_records.json": "6e305297ed2b688198d958c48f346e50cbb4310850025281bf0c60a861e2bfe8",
+      "test_source_indices.npy": "4f68eba62ae6a9c99b47c76783b44625c6ad4d685aa195ee980b41ec16b18cc3",
+      "test_temporal_window_frame_ids.npy": "d01d0b04a02961cbd01551a4d0dcbd7b6e5eb46cb8793a52b7705cbfc3b104b7",
+      "test_translations.npy": "0f2e88ad2c998c5bffb52dcc5204216cd29b258621a42004d794bd95564e1e3f",
+      "train_betas.npy": "8fab08d5da0833e56903ce56df2acb418de31a81e9e8b1502347c61bcefb41f5",
+      "train_centers.npy": "1cff6687faf2885a0e6837e086b5762798353f3e6eb7c8233f1a12bda30403d6",
+      "train_genders.npy": "e80717018b4224081beb7b596822cbf17af7c3bc50a3e7a60ea45dec55d3359b",
+      "train_indicators.npy": "846483e1372c79cbaf166572bb852c9c51b08b42274d848d4f45022b28d999eb",
+      "train_pose.npy": "6a4b110dd405110b24df82485c66925807c84c72ea21b9fcf10b3aa3ead93670",
+      "train_radii.npy": "bb61383953aef47a6add9bf3a43d68be02e0b91a760427fcff3318b89c199e24",
+      "train_records.json": "5514f9125372ecd0b5c33d9423206d565eb7e924c341499e39d0fb35423b3ff9",
+      "train_source_indices.npy": "73c79f4eae83bc03cc1d8b18997a0605274cef48f877f67dac608e0c9dc53de2",
+      "train_temporal_window_frame_ids.npy": "861dc7f0f711e5faf5d20668dde7573416cd583fe9e5ce95f297088b5a8418fb",
+      "train_translations.npy": "c7068212d7e45e621ca1b19ee85d49f7bb1625b74729c2aceaddc06feb90b4e0",
+      "val_betas.npy": "14351322c2cc0058c07ee65f5c3dc0a31a43347481122528ad376d6c3e44468e",
+      "val_centers.npy": "61cbd7b12dd399d0951e4fd852babfdc85a7a216cc094e08b7ce07f053b623fb",
+      "val_genders.npy": "fdcf6e3ce549d52a9b6bad66f95b31dbc488290ef19541b826f258e0074e32ac",
+      "val_indicators.npy": "9b096253cec5bf1acba1caf4872afdfd73eff7675430b994cd9d88ee9191bddc",
+      "val_pose.npy": "d2689e66ad900569913fa3f45f4d16d8a541364a6a84720fced0b15d22533a28",
+      "val_radii.npy": "12e084a5be6811a738cf6447bc608baa915b97bf788a9ed1ed2e9dedd2170ee5",
+      "val_records.json": "16ca870ddeddba3a8e3e42aa7dcc9f4bc81912af1ddc02367b6dc6f2b0e925c7",
+      "val_source_indices.npy": "607597b0b8165ef41acc1bcfc6c5626e3d3ab8cbea9cbfa49927fa9e3cc69090",
+      "val_temporal_window_frame_ids.npy": "5f6794454856f7b815f67821973e18d17348c0480620be6938cc41f781db8f5e",
+      "val_translations.npy": "52813796ab70c48b67f5de56e7cb2a2c54e381068f3912b0a509f76726d7dc01",
+      "vertex_indices.npy": "4d1399e3e3d1516e571c93bbb2c30b5ab4f9be990638c011a6936e49a055fd3c"
+    },
+    "source_sha256": {
+      "train": "d9743b6f8588ecd3ae1a02255d4b9eb74c5459bdb9331bcf5c4a653aaf247476",
+      "val": "d9743b6f8588ecd3ae1a02255d4b9eb74c5459bdb9331bcf5c4a653aaf247476",
+      "test": "d9743b6f8588ecd3ae1a02255d4b9eb74c5459bdb9331bcf5c4a653aaf247476"
+    }
+  }
+}

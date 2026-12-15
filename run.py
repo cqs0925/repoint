@@ -20,6 +20,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Restore point clouds and evaluate human reconstruction.")
     commands = parser.add_subparsers(dest="command", required=True)
     descriptions = {
+        "reproduce": "Set up a fresh checkout and rerun the reference benchmark from the transfer bundle.",
         "prepare": "Build paired training and evaluation caches from local dataset assets.",
         "export-geometry": "Export observations and full GT meshes before repoint sampling.",
         "sample-pairs": "Sample a prepared geometry dataset and match the endpoints for training.",
@@ -61,7 +62,10 @@ def main(argv=None):
     weights = ROOT / "checkpoints" / dataset
     runs = ROOT / "runs" / dataset
     options = []
-    if name == "prepare":
+    if name == "reproduce":
+        module = "scripts.reproduce"
+        options = ["--dataset", dataset]
+    elif name == "prepare":
         module = f"scripts.prepare.{dataset}"
         options = ["--output", ROOT / "data" / dataset]
     elif name in ("export-geometry", "sample-pairs"):

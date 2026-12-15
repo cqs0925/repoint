@@ -2,6 +2,10 @@
 
 The public repository contains preparation code, configurations, split fingerprints and a synthetic point-cloud example. The reference checkpoints and the three downstream geometry datasets are packaged separately. The inventory below documents those packages and the upstream terms for a future data or model release on Hugging Face. Sizes use decimal MB and GB unless marked GiB. [Synthetic example](../demo/README.md) · [Third-party materials](../THIRD_PARTY.md)
 
+## Private server transfer
+
+The owner’s `repoint-reproduction/` directory holds the three Stage 1 ZIPs, three small native-fit label ZIPs (45,092,200 bytes combined), the combined checkpoint ZIP, and the licensed body assets used by the benchmarks. The Git checkout supplies the regeneration and evaluation code. Sampling and matching are performed on the destination machine when preparing training data. [Portable setup and bundle layout](reproduce.md)
+
 ## Trained checkpoints
 
 Each downstream ZIP contains `checkpoints/<dataset>/bridge.pt` (epoch 100) and `regressor.pt` (epoch 60). The two pretraining ZIPs each contain one initialization under `checkpoints/pretrain/`. The five ZIPs together contain eight learned checkpoints. They occupy 5,254,548,407 bytes packaged and 5,254,537,686 bytes as extracted checkpoint files.
@@ -77,7 +81,7 @@ For the three checkpoint configurations, the train arrays alone occupy 2,534,112
 
 The BEHAVE random-permutation and Sinkhorn matching ablations each retain 22,838 training and 9,179 test records at 1,000 points. Together with their archived diagnostics, they add 1,025,151,794 unique bytes (0.955 GiB) beyond the standard cache. Both variants can be rebuilt from authorized local pairs. [Matching ablations](data.md#matching-ablations)
 
-**Body evaluation on another machine.** The historical clean metadata contains absolute paths to upstream records and body assets. Zipping those directories alone leaves evaluation looking for files on the machine that prepared them. Rebuild the caches with the public preparation commands, or relocate each external reference to the licensed local copy and verify the upstream hashes, split identities and asset hashes. Run one real benchmark frame on the target machine before using a relocated cache for full evaluation. [Portable preparation](data.md) · [Evaluation commands](workflows.md)
+**Body evaluation on another machine.** The historical clean metadata contains absolute paths to upstream records and body assets. Zipping those directories alone leaves evaluation looking for files on the machine that prepared them. The private transfer workflow derives fresh caches from the Stage 1 ZIP and numeric labels. Alternatively, rebuild the caches with the upstream preparation commands, or relocate each external reference to the licensed local copy and verify the upstream hashes, split identities and asset hashes. Run one real benchmark frame on the target machine before using a relocated cache for full evaluation. [Portable preparation](data.md) · [Evaluation commands](workflows.md)
 
 **Publishing example frames.** A first-row preview, a short prefix of either split or a normalized source/target pair still carries the underlying person's measurements or fitted geometry. Retain these examples locally under the applicable dataset terms. The repository demo uses independently generated coordinates. For an authorized Stage 1 release, preserve the saved row order, identifiers, metric transforms and split fingerprints so released regressors can verify their inputs. [Demo provenance](../demo/README.md) · [Split fingerprints](../scripts/prepare/reference_splits.json)
 

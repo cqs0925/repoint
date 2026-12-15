@@ -1,5 +1,6 @@
 """Match released regressors to an independently prepared copy of their data."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,17 @@ def validate_regressor_cache(regressor, cache):
     source_projection = body.get("sampling_projection", {}).get("source_sha256")
     if source_projection != release["body_model"].get("projection_source_sha256"):
         raise ValueError("Sampling topology transfer differs from the training cache")
+    benchmark = None
+    if "benchmark_reference" in metadata:
+        refs_path = Path(__file__).resolve().parents[2] / "scripts/prepare/reference_benchmarks.json"
+        benchmark = json.loads(refs_path.read_text())[metadata["dataset"].lower()]
+        expected_identity = {
+            "format": "repoint-benchmark-v1",
+            "labels_sha256": benchmark["labels_sha256"],
+            "geometry_metadata_sha256": benchmark["geometry_files"]["metadata.json"],
+        }
+        if any(metadata["benchmark_reference"].get(k) != v for k, v in expected_identity.items()):
+            raise ValueError("Stage 1 package or fit annotations differ from the released benchmark")
     m4 = metadata["dataset"] == "M4Human"
     if m4:
         split, fusion = metadata["split_protocol"], metadata["temporal_fusion"]
@@ -41,8 +53,29 @@ def validate_regressor_cache(regressor, cache):
         info = metadata["splits"][name]
         if expected["count"] != info["count"]:
             raise ValueError(f"Unexpected {name} split size")
+        if benchmark is not None:
+            original_sha = benchmark["source_sha256"][name]
+            if (original_sha != expected["source_sha256"]
+                    or original_sha != info["reference_source_sha256"]):
+                raise ValueError(f"Unexpected original {name} split for the Stage 1 benchmark")
+            if metadata["dataset"] == "BEHAVE":
+                # The numeric annotations contain the original fitted parameters without the
+                # machine-specific SS-HMR pickle paths, so their file hash intentionally changes.
+                fits = cache.root / info["source_file"]
+                if (sha256_file(fits) != benchmark["label_files"][name + "_fits.npz"]
+                        or info["source_sha256"] != benchmark["label_files"][name + "_fits.npz"]):
+                    raise ValueError(f"Unexpected {name} BEHAVE body fits")
+                if name == "test":
+                    for key, member in (("stage1_observations_sha256", "source_xyz.npy"),
+                                        ("stage1_offsets_sha256", "source_offsets.npy")):
+                        if cache.identity[key] != benchmark["geometry_files"][f"{name}/{member}"]:
+                            raise ValueError("Unexpected BEHAVE benchmark test observations")
+            elif name == cache.split:
+                for field in ("pose", "betas", "genders", "centers", "radii"):
+                    if cache.identity[field + "_sha256"] != benchmark["label_files"][f"{name}_{field}.npy"]:
+                        raise ValueError(f"Unexpected {name} {field} for the native body benchmark")
         # M4Human's historical source hash incorporates absolute LMDB paths and mtimes.
-        if not m4 and expected["source_sha256"] != info["source_sha256"]:
+        elif not m4 and expected["source_sha256"] != info["source_sha256"]:
             from scripts.prepare.split_identity import verify_reference_split
             if not verify_reference_split(cache, name, expected["source_sha256"]):
                 raise ValueError(f"Unexpected {name} source data")

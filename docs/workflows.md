@@ -1,5 +1,7 @@
 # Model and experiment guide
 
+To reproduce the archived raw and refined results in a fresh checkout, use the transfer bundle and the dataset-specific `reproduce` command. [New-server instructions](reproduce.md)
+
 ## Follow one sample
 
 1. Start with a Stage 1 geometry archive containing the observation before repoint sampling and its complete fitted body mesh. Run `python run.py sample-pairs <dataset> --neutral-smpl /path/to/SMPL_NEUTRAL.pkl` after extracting it to `data/<dataset>/geometry/`. For Bridge training, sample the observation and the mesh separately, normalize both in the measured frame, then reorder the sampled GT to the input with Hungarian matching. Body regression also uses the native fit parameters and vertex IDs. [Two-stage preprocessing](data.md)
@@ -46,7 +48,7 @@ python run.py pretrain pt004
 
 ## Evaluate saved predictions
 
-`summary.json` gives aggregated metrics. For a 50-step test, `original_50/predicted_points.npy` stores the restored source-frame points. `pred_pose6d.npy` and `pred_betas.npy` in that folder store the body-head predictions. BEHAVE reconstructs the original sensor input from its source record during evaluation, following the historical evaluator's seed and subset rule. Each evaluation writes its checkpoint and data identity. Use a new output folder when changing the checkpoint, seed or number of steps. Prefix-only tests (`--max-samples N`) live under `debug_first_NNNNNN/`.
+`summary.json` gives aggregated metrics. For a 50-step test, `original_50/predicted_points.npy` stores the restored source-frame points. `pred_pose6d.npy` and `pred_betas.npy` in that folder store the body-head predictions. BEHAVE reconstructs the original sensor input from its Stage 1 observation or its SS-HMR source record, using the historical evaluator's seed and subset rule. Each evaluation writes its checkpoint and data identity. Use a new output folder when changing the checkpoint, seed or number of steps. Prefix-only tests (`--max-samples N`) live under `debug_first_NNNNNN/`.
 
 ```bash
 python run.py test behave --steps 8 --output-dir runs/behave/test-ddpm8

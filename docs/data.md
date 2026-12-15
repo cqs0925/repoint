@@ -19,7 +19,7 @@ A dataset directory has `metadata.json` and `faces.npy` at its root. It has one 
 | `vertices.npy` | `float32 [F, 6890, 3]`, complete posed mesh for each record |
 | `records.jsonl` | One identity record per row, including the upstream `source_index` |
 
-To read record `i`, take `source_xyz[offsets[i]:offsets[i+1]]` and `vertices[i]`. Use the root `faces.npy` (`int32 [triangles, 3]`) for all meshes. The dataset can be reused with different point budgets or matching rules. The Bridge only needs paired geometry for supervision. The original body-regression and mesh benchmarks also require their fitted-body labels and evaluation metadata.
+To read record `i`, take `source_xyz[offsets[i]:offsets[i+1]]` and `vertices[i]`. Use the root `faces.npy` (`int32 [triangles, 3]`) for all meshes. The dataset can be reused with different point budgets or matching rules. The Bridge only needs paired geometry for supervision. The body-regression and mesh benchmarks use the fitted-body labels and evaluation metadata in the separate benchmark label ZIP. The private transfer bundle combines these inputs with the geometry, licensed assets and checkpoints. [New-server setup](reproduce.md)
 
 If you have an authorized Stage 1 ZIP, unpack it directly to the dataset's geometry directory. The ZIP contains the root files and split directories at its top level. Use `repoint-stage1-sloper4d.zip` or `repoint-stage1-m4human.zip` with the corresponding dataset directory for the other benchmarks.
 

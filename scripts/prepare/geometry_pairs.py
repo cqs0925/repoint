@@ -1,7 +1,9 @@
 """Sample metric observations and complete SMPL meshes into paired Bridge training arrays."""
 import argparse
 import fcntl
+from functools import partial
 import json
+import multiprocessing
 from pathlib import Path
 import tempfile
 
@@ -100,6 +102,52 @@ def read_split(directory, count):
     return points, offsets, meshes
 
 
+def read_record_indices(directory, split, frames):
+    indices = np.empty(frames, dtype=np.int64)
+    with (directory / "records.jsonl").open() as records:
+        for row in range(frames):
+            line = records.readline()
+            if not line:
+                raise ValueError(f"{split}: records.jsonl ends at row {row}, expected {frames} records")
+            record = json.loads(line)
+            index = record.get("source_index") if isinstance(record, dict) else None
+            if type(index) is not int or index < 0:
+                raise ValueError(f"{split}/{row}: expected a nonnegative integer source_index")
+            indices[row] = index
+        if records.readline():
+            raise ValueError(f"{split}: records.jsonl contains more than {frames} records")
+    return indices
+
+
+def write_pair_rows(args, dataset, split, ids, indices, points, offsets, meshes, source_out,
+                    target_out, centers, radii, permutation_out, block):
+    method = "body_uniform" if args.input_sampling == "fps" else "uniform_vertex"
+    for row in range(*block):
+        if not np.isfinite(meshes[row]).all():
+            raise ValueError(f"{split}/{row}: nonfinite mesh vertices")
+        source, center, radius = sample_observation(points[offsets[row]:offsets[row + 1]], dataset,
+                                                    int(indices[row]), len(ids), method)
+        target = ((meshes[row, ids].astype(np.float64) - center) / radius).astype(np.float32)
+        if not np.isfinite(target).all():
+            raise ValueError(f"{split}/{row}: normalized target overflows float32")
+        target_out[row], order = match_points(target, source, args.matching, split, row, args.device)
+        if permutation_out is not None:
+            permutation_out[row] = order
+        source_out[row], centers[row], radii[row] = source, center, radius
+
+
+_pair_worker = None
+
+
+def set_pair_worker(compute):
+    global _pair_worker
+    _pair_worker = compute
+
+
+def run_pair_block(block):
+    _pair_worker(block)
+
+
 def write_split(args, input_root, stage, dataset, split, frames, ids):
     directory = input_root / split
     points, offsets, meshes = read_split(directory, frames)
@@ -116,29 +164,22 @@ def write_split(args, input_root, stage, dataset, split, frames, ids):
     permutation_out = None
     if args.matching != "sinkhorn_ot":
         permutation_out = output("target_permutations_file", "target_permutations", (len(ids),), np.int64)
-    method = "body_uniform" if args.input_sampling == "fps" else "uniform_vertex"
-    with (directory / "records.jsonl").open() as records:
-        for row in range(frames):
-            line = records.readline()
-            if not line:
-                raise ValueError(f"{split}: records.jsonl ends at row {row}, expected {frames} records")
-            record = json.loads(line)
-            index = record.get("source_index") if isinstance(record, dict) else None
-            if type(index) is not int or index < 0:
-                raise ValueError(f"{split}/{row}: expected a nonnegative integer source_index")
-            if not np.isfinite(meshes[row]).all():
-                raise ValueError(f"{split}/{row}: nonfinite mesh vertices")
-            source, center, radius = sample_observation(points[offsets[row]:offsets[row + 1]], dataset,
-                                                        index, len(ids), method)
-            target = ((meshes[row, ids].astype(np.float64) - center) / radius).astype(np.float32)
-            if not np.isfinite(target).all():
-                raise ValueError(f"{split}/{row}: normalized target overflows float32")
-            target_out[row], order = match_points(target, source, args.matching, split, row, args.device)
-            if permutation_out is not None:
-                permutation_out[row] = order
-            source_out[row], centers[row], radii[row] = source, center, radius
-        if records.readline():
-            raise ValueError(f"{split}: records.jsonl contains more than {frames} records")
+    indices = read_record_indices(directory, split, frames)
+    block_size = min(16, (frames + args.workers - 1) // args.workers)
+    blocks = [(i, min(i + block_size, frames)) for i in range(0, frames, block_size)]
+    compute = partial(write_pair_rows, args, dataset, split, ids, indices, points, offsets, meshes,
+                      source_out, target_out, centers, radii, permutation_out)
+    # Sinkhorn uses PyTorch's device/thread pool; keep that execution in the
+    # parent. CPU Hungarian/random workers share existing memory-mapped arrays,
+    # write disjoint rows and retain the historical per-row seeds.
+    if args.workers > 1 and args.matching != "sinkhorn_ot" and len(blocks) > 1:
+        with multiprocessing.get_context("fork").Pool(min(len(blocks), args.workers),
+                                                      initializer=set_pair_worker, initargs=(compute,)) as pool:
+            for _ in pool.imap_unordered(run_pair_block, blocks):
+                pass
+    else:
+        for block in blocks:
+            compute(block)
     for array in (source_out, target_out, centers, radii, permutation_out):
         if array is not None:
             array.flush()
@@ -222,7 +263,11 @@ def main(argv=None):
                         help="Select fixed IDs once on eligible neutral SMPL vertices (default: fps; seed 17)")
     parser.add_argument("--matching", choices=MATCHING_METHODS, default="hungarian", help="Target matching method")
     parser.add_argument("--device", default="cpu", help="PyTorch device for soft Sinkhorn matching")
+    parser.add_argument("--workers", type=int, default=1,
+                        help="CPU workers for Hungarian/random pairs; Sinkhorn uses one device process")
     args = parser.parse_args(argv)
+    if args.workers < 1:
+        parser.error("--workers must be positive")
     if args.vertex_indices is not None and args.target_sampling != "fps":
         parser.error("--target-sampling random requires --neutral-smpl; --vertex-indices already fixes the targets")
     build(args)

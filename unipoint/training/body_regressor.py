@@ -38,6 +38,7 @@ from torch.utils.data import DataLoader, Dataset, Subset
 from unipoint.models.smplh_regressor import PointNetSMPLHRegressor, RegressorConfig, SMPLHDecoder
 from unipoint.modules.geometry import regressor_input_normalization, regressor_training_cloud
 from unipoint.models.native_body import NativePointRegressor, NativeBodyDecoder
+from unipoint.datasets.behave import load_fit_records
 from unipoint.datasets.native import CleanNativeTrainingDataset, validate_native_assets, is_native_cache_metadata
 from unipoint.training.bridge import EpochBatchSampler, atomic_json, lr_for_step, preserve_rng, restore_rng, rng_state, worker_init_fn
 
@@ -148,7 +149,8 @@ class CleanSMPLHTrainingDataset(Dataset):
         if self.metadata.get("status") != "complete":
             raise ValueError("Clean cache must have complete status")
         self.split = self.metadata["splits"]["train"]
-        self.source_path = Path(train_params_path or self.split["source_file"]).resolve()
+        self.source_path = (Path(train_params_path).resolve() if train_params_path is not None
+                            else (self.cache_dir / self.split["source_file"]).resolve())
         self.source_sha256 = sha256_file(self.source_path)
         if self.source_sha256 != self.split["source_sha256"]:
             raise ValueError("Training source parameter SHA does not match clean cache")
@@ -175,7 +177,7 @@ class CleanSMPLHTrainingDataset(Dataset):
         if (self.radii.shape != (len(self.points),) or not np.isfinite(self.radii).all()
                 or np.any(self.radii <= 0)):
             raise ValueError("Invalid training normalization radii")
-        records = np.load(self.source_path, allow_pickle=True)
+        records = load_fit_records(self.source_path)
         if records.ndim != 1 or len(records) != len(self.points):
             raise ValueError("Training parameter count and clean-cache count disagree")
         poses, betas, genders = [], [], []
@@ -352,8 +354,14 @@ def partition_training_data(dataset, manifest_path):
     # Verify the grouping against source metadata, rather than trusting the manifest.
     if not isinstance(dataset, CleanSMPLHTrainingDataset):
         raise ValueError("Sequence validation currently supports BEHAVE only")
-    source = np.load(dataset.source_path, allow_pickle=True)
-    if [Path(row["data_dir"]).parent.parent.name for row in source] != groups:
+    if "stage1_observations" in dataset.split:
+        observation_file = dataset.cache_dir / dataset.split["stage1_observations"]["xyz_file"]
+        with observation_file.with_name("records.jsonl").open() as records:
+            sequences = [json.loads(line)["sequence"] for line in records]
+    else:
+        source = load_fit_records(dataset.source_path)
+        sequences = [Path(row["data_dir"]).parent.parent.name for row in source]
+    if sequences != groups:
         raise ValueError("Validation sequence labels disagree with source records")
     sha = sha256_file(manifest_path)
     return TrainingPartition(dataset, train, sha, "fit_train"), TrainingPartition(dataset, val, sha, "validation")

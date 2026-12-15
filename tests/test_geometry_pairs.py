@@ -69,6 +69,15 @@ class GeometryPairsTest(unittest.TestCase):
         random_input = self.convert("random-input", "--input-sampling", "random")
         self.assertFalse(np.array_equal(source, np.load(random_input / "train_source.npy")[1]))
 
+    def test_worker_count_preserves_pairs_and_per_record_random_seeds(self):
+        for mode in ("hungarian", "random_permutation", "sinkhorn_ot"):
+            with self.subTest(matching=mode):
+                serial = self.convert(mode + "-serial", "--matching", mode, "--workers", "1")
+                parallel = self.convert(mode + "-parallel", "--matching", mode, "--workers", "2")
+                self.assertEqual(sorted(p.name for p in serial.iterdir()), sorted(p.name for p in parallel.iterdir()))
+                for path in serial.iterdir():
+                    self.assertEqual(path.read_bytes(), (parallel / path.name).read_bytes(), path.name)
+
     def test_reference_dataset_observation_rules(self):
         cloud = self.rng.normal(size=(1079, 3)).astype(np.float32)
         for xyz in (cloud, cloud[:4]):

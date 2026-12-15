@@ -20,6 +20,7 @@ import time
 import numpy as np
 import torch
 
+from unipoint.datasets.behave import load_fit_records
 from unipoint.datasets.paired import sensor_endpoint
 from unipoint.evaluation.body_metrics import body_errors
 from unipoint.evaluation.cache_identity import validate_regressor_cache
@@ -69,6 +70,7 @@ class TestCache:
     vertex_indices: np.ndarray
     records: np.ndarray
     identity: dict
+    stage1_observations: tuple[np.ndarray, np.ndarray] | None = None
 
 
 def load_test_cache(root: Path) -> TestCache:
@@ -77,13 +79,11 @@ def load_test_cache(root: Path) -> TestCache:
     if metadata.get("status") != "complete" or metadata.get("dataset") != "BEHAVE":
         raise ValueError("Expected a complete prepared BEHAVE cache")
     split = metadata["splits"]["test"]
-    source = Path(split["source_file"])
+    source = (root / split["source_file"]).resolve()
     source_sha = sha256_file(source)
     if source_sha != split["source_sha256"]:
         raise ValueError("Test source parameters changed since cache preparation")
-    # This local parameter NPY contains dictionaries. Verify its recorded SHA
-    # before loading that trusted cache source with pickle enabled.
-    records = np.load(source, allow_pickle=True)
+    records = load_fit_records(source)
     count, points_count = split["count"], metadata["num_points"]
     if records.shape != (count,):
         raise ValueError("Source parameters no longer match the full test count")
@@ -128,6 +128,18 @@ def load_test_cache(root: Path) -> TestCache:
         "full_test_count": count, "num_points": points_count,
     }
     cache = TestCache(root, metadata, points, radii, indices, vertex_indices, records, identity)
+    if "stage1_observations" in split:
+        files = split["stage1_observations"]
+        xyz_path, offsets_path = (root / files[key] for key in ("xyz_file", "offsets_file"))
+        xyz = np.load(xyz_path, allow_pickle=False, mmap_mode="r")
+        offsets = np.load(offsets_path, allow_pickle=False, mmap_mode="r")
+        if (xyz.ndim != 2 or xyz.shape[1] != 3 or xyz.dtype != np.float32
+                or offsets.dtype != np.int64 or offsets.shape != (count + 1,)
+                or offsets[0] != 0 or offsets[-1] != len(xyz) or np.any(np.diff(offsets) <= 0)):
+            raise ValueError("Invalid Stage 1 BEHAVE observations or row offsets")
+        cache.stage1_observations = xyz, offsets
+        identity["stage1_observations_sha256"] = sha256_file(xyz_path)
+        identity["stage1_offsets_sha256"] = sha256_file(offsets_path)
     if metadata.get("sensor_sampling_method") == "nested_input_sampling_v1":
         _cached_sensor_arrays(cache)
     return cache
@@ -171,7 +183,7 @@ def _cached_sensor_arrays(cache: TestCache):
         return cache._sensor_arrays
     source = Path(cache.identity["source_file"]).resolve()
     matches = [(name, info) for name, info in cache.metadata["splits"].items()
-               if Path(info["source_file"]).resolve() == source]
+               if (cache.root / info["source_file"]).resolve() == source]
     if len(matches) != 1:
         raise ValueError("Cannot identify the independently prepared sensor split")
     split, info = matches[0]
@@ -219,6 +231,15 @@ def original_sensor_cloud(cache: TestCache, index: int, seed: int) -> tuple[np.n
                       "sampling": cache.identity["cached_sensor_sampling"],
                       "gt_used_to_construct_sensor": False}
         return np.array(arrays["points"][index], copy=True), radius, center, provenance
+    if cache.stage1_observations is not None:
+        xyz, offsets = cache.stage1_observations
+        measured = np.array(xyz[offsets[index]:offsets[index + 1]], copy=True)
+        points, radius, center, provenance = sensor_endpoint(
+            {"point_cloud": measured}, cache.identity["source_file"],
+            int(cache.indices[index]), cache.points.shape[1], seed)
+        provenance.pop("embedded_in_source_parameters")
+        provenance["stage1_observation"] = True
+        return points, radius, center, provenance
     return sensor_endpoint(cache.records[index], cache.identity["source_file"],
                            int(cache.indices[index]), cache.points.shape[1], seed)
 

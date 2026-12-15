@@ -6,6 +6,8 @@
 
 repoint restores human body-surface points from sparse depth-camera, LiDAR or mmWave radar observations. The UniPoint Bridge outputs a point cloud. Its paired regressor and body model can also recover a mesh and joints. The entry point is `python run.py`. [Training, testing and ablations](docs/workflows.md) · [MIT source license](LICENSE)
 
+**New server:** clone this repository and copy the private `repoint-reproduction/` bundle. One command runs the released checkpoint and compares the full test metrics. [Reproduce the reference results](docs/reproduce.md)
+
 ## 2. Runtime and dependencies
 
 The reference setup is Linux, Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. The default Bridge training recipes use a BF16-capable NVIDIA GPU. For point-cloud inference on CPU, replace `cu126` with `cpu` below. [PyTorch builds](https://pytorch.org/get-started/previous-versions/#v260)
