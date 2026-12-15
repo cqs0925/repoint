@@ -23,7 +23,7 @@ Point inference requires only PyTorch and NumPy 1.23.5. The requirements file al
 
 ## 3. Required assets
 
-**Body models.** All three preparation recipes use neutral SMPL v1.1 to select fixed surface points. Obtain the additional files below for your task. [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
+**Body models.** The reference recipes decode dataset fits using the files below. They use a neutral SMPL v1.1 template to choose target vertex IDs for training. An already prepared example contains the posed mesh itself. [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
 
 | Dataset or task | Files |
 | --- | --- |
@@ -36,14 +36,14 @@ Point inference requires only PyTorch and NumPy 1.23.5. The requirements file al
 
 ## 4. Dataset format, size and splits
 
-`bridge/<split>_source.npy` holds observations and `bridge/<split>_points.npy` holds matched targets in the same coordinate frame. Both are `float32 [frames, points, 3]`. The `clean/` directory contains data for body training and evaluation. Sizes sum the uncompressed files in these two directories. A dash means there is no separate validation split.
+**Stage 1 · The dataset.** One example pairs the measured human point cloud before fixed-count sampling (`[Mᵢ, 3]`) with its complete ground-truth body mesh (ordered vertices and triangle faces). Both are in metres in the same coordinate frame. For a radar window, use the mesh at the center frame. Store the sample ID and split with each pair. Faces can be shared by meshes of the same topology.
 
-| Dataset | Points/frame | Train frames | Val frames | Test frames | Cache size |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| BEHAVE | 1,000 | 22,838 | — | 9,179 | 2.17 GiB |
-| SLOPER4D | 2,000 | 22,840 | — | 9,788 | 4.45 GiB |
-| M4Human | 500 | 74,140 | 5,104 | 19,938 | 4.27 GiB |
+| Dataset | Train / val / test examples | Available input points per example | Full GT mesh | Estimated XYZ size |
+| --- | --- | ---: | --- | ---: |
+| BEHAVE | 22,838 / — / 9,179 | 177–1,024 | SMPL-H, 6,890 vertices | 2.83 GiB |
+| SLOPER4D | 22,840 / — / 9,788 | 98–1,024 | SMPL, 6,890 vertices | 2.79 GiB |
+| M4Human | 74,140 / 5,104 / 19,938 | 30–1,275 | SMPL-X mapped to 6,890 SMPL vertices | 8.26 GiB |
 
-M4Human uses P3 actions 36–50, S2 cross-subject splits, three radar frames per observation and center-frame stride two. Its 300-point variant has the same splits (2.64 GiB). The checkpoint uses 500 points. Optional PT-004 and PT-015 pretraining caches occupy 124.90 and 826.88 GiB, respectively.
+These counts describe the reference inputs before **repoint** sampling. SS-HMR already limits BEHAVE and SLOPER4D observations to 1,024 points. BEHAVE counts camera views. M4Human counts three-frame radar windows at stride two on P3/S2. Across 163,827 examples, storing all available input points and one complete 6,890-vertex mesh per example would take **13.89 GiB** of uncompressed float32 XYZ, before faces and metadata. This estimates a proposed export. A complete Stage 1 ZIP is currently unavailable. Keeping native 10,475-vertex SMPL-X for M4Human brings the total to **17.86 GiB**.
 
-The three downstream caches total **10.88 GiB**, or **3.28 GiB** for paired points and manifests alone. The weights fit on Hugging Face once publication terms are established. Prepare dataset caches locally using authorized upstream data. [Downstream preprocessing](docs/data.md) · [Pretraining data preparation](docs/pretraining.md) · [Packaging and distribution assessment](docs/distribution.md)
+**Stage 2 · Prepare for training.** Sample the observation and GT mesh separately to the same `N` (BEHAVE 1,000, SLOPER4D 2,000, M4Human 500). Put both in the observation's normalized frame, then use Hungarian matching to assign one sampled GT point to each input point. Training uses these two ordered `[N, 3]` arrays. Inference only needs the observed points. The measured **3.28 GiB** covers these sampled pairs and manifests across splits. [Preprocessing commands and upstream inputs](docs/data.md) · [Sizes and distribution permissions](docs/distribution.md) · [Synthetic pretraining](docs/pretraining.md)

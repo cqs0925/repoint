@@ -1,14 +1,40 @@
 # Prepare the data
 
-Start with the row files or LMDB stores below. UniPoint uses a saved split for each dataset. Keep the original records, order and fitted-body assets so the matching regressor can verify the data. A regenerated split with a different byte representation can be verified against ordered row contents, the measured point arrays and their metric frames. Regenerating the upstream split may give a different measurement or record order. The released weights are tied to the recorded splits. [Reference split fingerprints](../scripts/prepare/reference_splits.json) Run the commands from the repository root. On Slurm, run them using `srun` inside an allocation. CUDA is the default body-decoding device. Pass `--device cpu` for CPU preparation or reduce `--batch-size` for smaller GPUs.
+## Stage 1 · Pair an observation with its full GT mesh
 
-| Dataset and recipe | Input files | Train / validation / test | Default points per cloud |
-| --- | --- | --- | ---: |
-| BEHAVE · BH-091 | SS-HMR saved rows and their depth point files | 22,838 / — / 9,179 | 1,000 |
-| SLOPER4D · S4-062 | SS-HMR saved LiDAR rows | 22,840 / — / 9,788 | 2,000 |
-| M4Human · M4-033 | Official radar, calibrated fits and P3/S2 index | 74,140 / 5,104 / 19,938 | 500 |
+One downstream example pairs **all available human XYZ observations before repoint samples a fixed number** with **the full fitted body mesh at that time**. Both use the same physical coordinate system in metres. A depth camera view is one observation even when another camera sees the same body at the same time. For a temporal radar window, the middle frame supplies the mesh.
 
-All three recipes fix the target vertex IDs on a neutral SMPL v1.1 template, with seed 17. Farthest point sampling (FPS) selects vertices whose dominant skinning joint is one of joints 0–21. Every frame uses the same ordered IDs for its point budget. Use a licensed neutral SMPL model, body model files with the same topology as the fits, and only trusted upstream pickle/NPY records. [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
+| Field in a prepared example | Contents |
+| --- | --- |
+| Sample identity and split | Stable upstream row or frame ID and train/val/test assignment. Preserve the saved view index or temporal window IDs where available. For depth reconstruction, keep the physical camera ID and its calibration separately. |
+| Observation | A variable-length `[M_i, 3]` array of measured XYZ in metres. Keep the available valid points in their original order, before fixed-count sampling, padding or normalization by repoint. |
+| GT mesh | All posed, translated vertices `[V, 3]` in the observation frame, in the model's vertex order. Store triangle indices `[T, 3]` once per topology and identify that topology. |
+
+This describes the geometry to exchange when it has already been prepared. The published `python run.py prepare <dataset>` commands read the dataset-specific inputs below. They decode meshes from fits in memory and write Stage 2 caches; they do not currently accept a generic point-cloud/mesh file pair. The paired geometry suffices as supervision for the Bridge. The body regressor and the original body benchmarks use additional fit parameters and evaluation metadata.
+
+| Dataset | Stage 1 observation | GT mesh from the same record |
+| --- | --- | --- |
+| BEHAVE | Valid points from one saved SS-HMR depth view. SS-HMR already reduced the view to at most 1,024 points. | Gender-specific SMPL-H, 6,890 vertices, with the recorded pose, shape and translation. |
+| SLOPER4D | Non-padding points from an SS-HMR fused LiDAR row. The stored row has 1,024 slots after upstream truncation or padding. | Male SMPL, 6,890 vertices, aligned to the saved measurement frame. |
+| M4Human | Retained radar points after merging the available neighbors at `t−1, t, t+1` and applying the observation-only filter. | Calibrated center-frame SMPL-X, 10,475 native vertices. Applying the full SMPL-X → SMPL map gives a complete mesh on the shared 6,890-vertex topology. |
+
+For BEHAVE and SLOPER4D, “before sampling” in the reference size table refers to repoint's input. To prepare a dataset from earlier measurements, preserve a separate description of the source. For BEHAVE this would use the original per-camera depth and person mask, camera calibration and a fit in the same frame. A saved SS-HMR view index can differ from a physical camera ID if an empty view was skipped. For SLOPER4D the original segmented LiDAR cloud at the center frame is also available for each reference record. It has 101–7,191 valid points across these records. Using single-frame observations changes the temporal fusion used by the reference recipe. [Source inventory and size estimates](distribution.md)
+
+For M4Human, the reference implementation projects just the required rows of the topology map when building training targets. A full 6,890-vertex export would apply every row.
+
+## Stage 2 · Sample both endpoints and match them
+
+1. Sample `N` input points from the observation using the dataset recipe below. The input's center and radius come from the available observation before fixed-count selection.
+2. Independently select `N` target vertices on the posed GT mesh. The reference recipes use FPS once on a neutral SMPL v1.1 template with seed 17, restricted to vertices dominated by joints 0–21. The same ordered vertex IDs apply to all frames at that point budget.
+3. Express both point sets using the observation's center and radius. Within each example, solve the one-to-one Hungarian assignment minimizing the sum of squared XYZ distances. Keep the input order and reorder the target points. The resulting training pair is two `float32 [N, 3]` arrays. At inference, only the sampled observation is needed.
+
+| Reference recipe | Train / validation / test examples | Training points per endpoint |
+| --- | --- | ---: |
+| BEHAVE · BH-091 | 22,838 / — / 9,179 | 1,000 |
+| SLOPER4D · S4-062 | 22,840 / — / 9,788 | 2,000 |
+| M4Human · M4-033 | 74,140 / 5,104 / 19,938 | 500 |
+
+To reproduce a reference split, keep the upstream row order, measurements and fitted-body assets. Regenerating an upstream split can change its measurements or row order. Run the commands below from the repository root. On Slurm, use `srun` inside an allocation. CUDA is the default body-decoding device. Use `--device cpu` for CPU preparation. [Reference split fingerprints](../scripts/prepare/reference_splits.json) · [Sizes and packaging](distribution.md) · [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
 
 ## Runtime for body models
 
@@ -79,7 +105,7 @@ python run.py prepare m4human \
 
 The recipe selects paper P3 actions 36–50 from the official full `p1/s2` cross-subject index in every split. It excludes the six recorded invalid frames and selects center frames every two original frame numbers within each subject/action. The adapter merges the available measurements at `t-1, t, t+1`, removes invalid points, applies the radar height offset and retains points with at least five neighbors inside 20 cm and within 1.3 m of the dense-point median. A sparse frame retries at 25 cm. The center-frame calibrated SMPL-X mesh supplies GT via the fixed SMPL topology transfer. The 300-point preprocessing variant and the released 500-point model use the same split and temporal selection. [Recorded protocol and index identity](../scripts/prepare/m4human_protocol.json)
 
-## Cache outputs
+## Stage 2 cache outputs
 
 Each command writes `data/<dataset>/clean/` and `data/<dataset>/bridge/`. The small `paired/` staging descriptor shares clean array files through hard links on the same filesystem. Choose a separate `--output` when changing the point count or assets. Keep upstream inputs accessible for cache provenance and body decoding.
 

@@ -26,11 +26,38 @@ sha256sum -c checkpoints/manifests/behave.SHA256SUMS
 
 For a future model release, host one copy of each checkpoint with its checksum, training-data provenance and explicit weight terms. Review BEHAVE and SLOPER4D together with their respective pretraining sources. M4-033 has no pretraining parent. The project's MIT grant covers its original code. The current checkpoint packages carry no separate redistribution license. [Reference training recipes](workflows.md) · [Third-party materials](../THIRD_PARTY.md)
 
-## Downstream point-cloud caches
+## Stage 1 · Observations and complete ground-truth meshes
 
-Each pair consists of two `float32 [frames, points, 3]` arrays. `<split>_source.npy` holds observed points and `<split>_points.npy` holds matched body targets in the observation frame. The train pair plus manifest contains both train arrays and `bridge/metadata.json`. The all-split column also includes the test pair and the validation pair where available. All figures below are logical uncompressed **GB**, rounded to three decimals.
+For an authorized downstream dataset release, package one pair per observation. Each pair contains **the measured XYZ cloud before repoint takes a fixed number of points, and the complete fitted body mesh for the same frame**. Store both in the same physical coordinate system in metres. Keep every valid input point available at that step, so the number of observations can vary from frame to frame. Keep the full mesh in vertex order, with its triangle faces stored once per topology. An observation identifier and split tie the two arrays together. Retain the camera identifier for multi-view records. For a temporal observation, also identify the contributing sensor frames and the center frame that supplies GT.
 
-| Dataset | Points | Train / validation / test frames | Train pair + manifest | All split pairs + manifest | Full clean | Full bridge | Clean + bridge | Unique bytes across both, GB |
+The reference runs reconstruct full meshes from fitted parameters during preparation. Their saved upstream inputs and the scope of the existing size measurements are listed below.
+
+| Dataset | Observation available before repoint sampling | Ground truth for that observation | Measured upstream files |
+| --- | --- | --- | --- |
+| BEHAVE | Valid human depth points from the SS-HMR sensor record for that camera and frame. The saved upstream cloud already contains at most 1,024 valid points. | Full translated, gender-specific SMPL-H mesh (6,890 vertices), decoded from the saved pose, shape and translation | Two record files (43.03 MB) and 32,017 referenced sensor files (406.36 MB) |
+| SLOPER4D | Valid entries in the fused SS-HMR LiDAR row. The upstream row already has at most 1,024 valid points, with zero padding. Recovering the larger pre-SS-HMR measurement would require the upstream sequence data and its frame correspondence. | Full male SMPL mesh (6,890 vertices), decoded from the row's fit and transformed into the saved sensor frame | Two SS-HMR record files with embedded observations (832.21 MB) |
+| M4Human | The available radar frames at `t−1, t, t+1`, fused and body-filtered before FPS. Centers use stride two and the recorded P3/S2 splits. | Full calibrated SMPL-X mesh at `t` (10,475 vertices). For a common SMPL topology, apply the full SMPL-X-to-SMPL map to obtain 6,890 vertices before training-point selection. | Four upstream LMDB stores and the split index (about 9.89 GB), covering the source collection |
+
+The source sizes above count the upstream records as stored. For the proposed Stage 1 export, the following counts cover **all observations in the saved splits**. One BEHAVE record is a camera observation, and several cameras can observe the same frame. One M4Human record is a retained center frame. Observation counts for BEHAVE and SLOPER4D refer to the valid points available after upstream processing. M4Human counts use the fused, filtered radar measurements before sampling.
+
+| Dataset | Records | Valid input points per record (min–max) | Total valid input points | Estimated coordinate bytes, full 6,890-vertex GT per record | GiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BEHAVE | 32,017 | 177–1,024 | 32,783,068 | 3,040,562,376 | 2.83 |
+| SLOPER4D | 32,628 | 98–1,024 | 24,813,819 | 2,995,448,868 | 2.79 |
+| M4Human | 99,182 | 30–1,275 | 56,129,700 | 8,873,924,160 | 8.26 |
+| **Total** | **163,827** | **30–1,275** | **113,726,587** | **14,909,935,404** | **13.89** |
+
+The point and record counts were measured. The byte estimate is `12 × (valid input points + records × vertices per mesh)` for XYZ in float32, storing one complete mesh per observation. Using the native 10,475-vertex GT for M4Human gives 13,140,733,800 bytes (12.24 GiB) for M4Human and 19,176,745,044 bytes (17.86 GiB) for all three datasets. Faces, identifiers, offsets and headers add storage, and deduplication or compression can reduce it. The Stage 1 ZIP size has not been measured. [Dataset-specific preparation](data.md) · [Upstream permissions](#upstream-permissions-by-artifact)
+
+**Earlier sensor observations.** In the audited SLOPER4D inputs, all 32,628 historical split rows could be linked to a unique original sequence and frame using the saved fit. Their single-frame segmented LiDAR clouds contain 31,982,610 valid points (101–7,191 per frame). Storing these points and one 6,890-vertex float32 GT per record would take 3,081,474,360 coordinate bytes (2.87 GiB). This would provide a different observation from the temporally fused SS-HMR rows used in training. For BEHAVE, the upstream archive includes examples of per-camera depth, person masks and fitted meshes. A sample-level export from those measurements requires camera calibration and verification of the correspondence across the full split. Its point count and packed size have not been measured here.
+
+## Stage 2 · Sampled training caches
+
+For training, sample the observed cloud to the selected point budget and sample the same number of target vertices from the fitted body using the recipe's fixed template indices. Express both endpoints in the observed cloud's normalized coordinate frame, then match the target to the input with a one-to-one Hungarian assignment on squared XYZ distance. Only the target rows change order. A new point budget or matching strategy can be prepared from the same Stage 1 examples.
+
+The reference `clean/` and `bridge/` sizes below measure **derived training and evaluation files**. In `bridge/`, `<split>_source.npy` and `<split>_points.npy` are the sampled source and matched target, both `float32 [records, points, 3]`. The pair columns also include `bridge/metadata.json`. Figures are logical uncompressed **GB**, rounded to three decimals.
+
+| Dataset | Points | Train / validation / test records | Train pair + manifest | All split pairs + manifest | Full clean | Full bridge | Clean + bridge | Unique bytes across both, GB |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | BEHAVE | 1,000 | 22,838 / — / 9,179 | 0.548 | 0.768 | 1.037 | 1.293 | 2.330 | 1.678 |
 | SLOPER4D | 2,000 | 22,840 / — / 9,788 | 1.096 | 1.566 | 2.126 | 2.648 | 4.774 | 3.431 |
@@ -38,19 +65,17 @@ Each pair consists of two `float32 [frames, points, 3]` arrays. `<split>_source.
 | **Three checkpoint configurations** | | | **2.534** | **3.525** | **5.256** | **6.431** | **11.687** | **8.194** |
 | M4Human preprocessing variant | 300 | 74,140 / 5,104 / 19,938 | 0.534 | 0.714 | 1.300 | 1.538 | 2.837 | 1.895 |
 
-For the three checkpoint configurations, the train arrays alone occupy 2,534,112,768 bytes. The released Bridge training recipes read 3,304,590,727 bytes of paired data and manifests, including the configured evaluation splits for SLOPER4D and M4Human. Providing every split takes 3,524,886,983 bytes (3.28 GiB). The body regressor and benchmark evaluation also use labels, metric-coordinate transforms, source records and licensed body assets. All split pairs and complete clean caches occupy 8.781 GB. A complete clean-plus-bridge layout occupies 11,687,136,630 bytes, of which 3,493,562,821 bytes are duplicate file contents. A deduplicated download needs a manifest mapping every expected path to its stored content. [File formats and dataset-specific inputs](data.md)
+For the three checkpoint configurations, the train arrays alone occupy 2,534,112,768 bytes. The released Bridge training recipes read 3,304,590,727 bytes of paired data and manifests, including the configured evaluation splits for SLOPER4D and M4Human. The sampled point pairs and manifests for every split occupy 3,524,886,983 bytes (3.28 GiB). The body regressor and benchmark evaluation also use labels, metric-coordinate transforms, source records and licensed body assets. All split pairs and complete clean caches occupy 8.781 GB. The full clean-plus-bridge layout occupies 11,687,136,630 bytes (10.88 GiB), of which 3,493,562,821 bytes are duplicate file contents. [File formats and dataset-specific inputs](data.md)
 
-The BEHAVE random-permutation and Sinkhorn matching ablations each retain 22,838 training and 9,179 test frames at 1,000 points. Together with their archived diagnostics, they add 1,025,151,794 unique bytes (0.955 GiB) beyond the standard cache. Both variants can be rebuilt from authorized local pairs. [Matching ablations](data.md#matching-ablations)
-
-**Inputs outside these totals.** BEHAVE uses two SS-HMR record files (43.03 MB total) and 32,017 indexed sensor files (406.36 MB). SLOPER4D uses two saved row files with embedded observations (832.21 MB total). The M4Human reference uses the radar point cloud, parameter, calibration and indicator LMDB stores plus the compressed index (about 9.89 GB). The M4Human P3/S2 protocol uses actions 36–50 in every split and a three-frame window at stride two.
+The BEHAVE random-permutation and Sinkhorn matching ablations each retain 22,838 training and 9,179 test records at 1,000 points. Together with their archived diagnostics, they add 1,025,151,794 unique bytes (0.955 GiB) beyond the standard cache. Both variants can be rebuilt from authorized local pairs. [Matching ablations](data.md#matching-ablations)
 
 **Moving a cache to another machine.** The historical clean metadata contains absolute paths to upstream records and body assets. Zipping those directories alone leaves evaluation looking for files on the machine that prepared them. Rebuild the caches with the public preparation commands, or relocate each external reference to the licensed local copy and verify the upstream hashes, split identities and asset hashes. Run one real benchmark frame on the target machine before using a relocated cache for full evaluation. [Portable preparation](data.md) · [Evaluation commands](workflows.md)
 
-**Publishing example frames.** A first-row preview, a short prefix of either split or a normalized source/target pair still carries the underlying person's measurements or fitted geometry. Retain these examples locally under the applicable dataset terms. The repository demo uses independently generated coordinates. For an authorized benchmark download, preserve the saved row order, identifiers, metric transforms and split fingerprints so released regressors can verify their inputs. [Demo provenance](../demo/README.md) · [Split fingerprints](../scripts/prepare/reference_splits.json)
+**Publishing example frames.** A first-row preview, a short prefix of either split or a normalized source/target pair still carries the underlying person's measurements or fitted geometry. Retain these examples locally under the applicable dataset terms. The repository demo uses independently generated coordinates. For an authorized Stage 1 release, preserve the saved row order, identifiers, metric transforms and split fingerprints so released regressors can verify their inputs. [Demo provenance](../demo/README.md) · [Split fingerprints](../scripts/prepare/reference_splits.json)
 
 ## Body-model assets
 
-Standalone point restoration uses the Bridge checkpoint and an observed cloud. Training the Bridge on existing endpoint pairs also works without a body model. Preparing targets, training the body regressor and evaluating meshes require the licensed assets below. The sizes refer to the specific source formats used for the reference runs.
+Standalone point restoration uses the Bridge checkpoint and an observed cloud. Training the Bridge on existing endpoint pairs also works without a body model. Decoding the upstream fits to full meshes uses the corresponding body models. The reference training-pair recipe uses a neutral template to select target vertices. The body regressor and mesh evaluation also use licensed body assets. The sizes refer to the specific source formats used for the reference runs.
 
 | Asset | Size | Used by |
 | --- | ---: | --- |
