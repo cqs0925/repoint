@@ -56,6 +56,16 @@ python run.py refine behave --evaluation-dir runs/behave/test-ddpm8 \
 
 The fitter reads the restored condition directly from the test directory. Supply a locally obtained 69-dimensional SMPL eight-component GMM prior. It runs 500 Adam steps with one-way point-to-vertex distance and dataset learning rates of 0.0005 (BEHAVE), 0.0002 (SLOPER4D) and 0.0001 (M4Human). The refinement summary reports the original and fitted metrics. Batch files hold fitted parameters, similarity transforms and source row IDs. Repeating the same refinement command resumes completed batches.
 
+## Reference full-test results
+
+The recorded metrics below use 50 Bridge sampling steps. The two columns for each metric give the errors before and after 500 refinement steps, in millimetres. PVE is stored as `mve_mm` in the evaluation output.
+
+| Dataset | Run | Test frames | MPJPE before | MPJPE after | PVE before | PVE after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| BEHAVE | BH-091 | 9,179 | 58.27 | 45.74 | 73.20 | 57.11 |
+| SLOPER4D | S4-062 | 9,788 | 20.41 | 15.62 | 24.70 | 19.45 |
+| M4Human | M4-033 | 19,938 | 97.96 | 97.27 | 123.29 | 122.99 |
+
 ## Ablations
 
 | Command suffix after `python run.py ablate` | Parent | Intervention | Historical run |

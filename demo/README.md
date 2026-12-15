@@ -1,5 +1,12 @@
 # Quick-start observation
 
-`observed.npy` contains 1,000 normalized XYZ points from a procedurally constructed upright figure. The generator samples the visible halves of ellipsoids, adds deterministic noise and normalizes by the observed centroid and maximum radius. It uses no dataset records or parametric body assets. Use the file to check inference. Evaluate research performance using the dataset commands in the main README.
+`observed.npy` contains 1,000 normalized XYZ points from a procedurally constructed upright figure. The generator samples the visible halves of ellipsoids, adds deterministic noise and normalizes by the observed centroid and maximum radius. It uses no dataset records or parametric body assets. Use the file to check inference. For evaluation on real measurements, use the dataset commands in the [training and evaluation guide](../docs/workflows.md).
+
+From the repository root, unpack the BEHAVE weights and run one sampling step on CPU. The expected output is a `float32` array of shape `[1, 1000, 3]`. Omit `--steps 1` to use the default 50-step sampler.
+
+```bash
+unzip /path/to/UniPoint-behave.zip
+python run.py infer behave --input demo/observed.npy --output runs/demo/restored.npy --device cpu --steps 1
+```
 
 Rebuild the input with `python demo/make_input.py` from the repository root.

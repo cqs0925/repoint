@@ -10,6 +10,17 @@ Start with the row files or LMDB stores below. UniPoint uses a saved split for e
 
 All three recipes fix the target vertex IDs on a neutral SMPL v1.1 template, with seed 17. Farthest point sampling (FPS) selects vertices whose dominant skinning joint is one of joints 0–21. Every frame uses the same ordered IDs for its point budget. Use a licensed neutral SMPL model, body model files with the same topology as the fits, and only trusted upstream pickle/NPY records. [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
 
+## Runtime for body models
+
+Use the Python 3.10 environment from the README and install the repository requirements first. Original SMPL v1.1 pickle files reference Chumpy 0.70. Install its build tools and build it with the active environment so the installer can import pip and NumPy.
+
+```bash
+python -m pip install "setuptools<81" wheel
+python -m pip install --no-build-isolation chumpy==0.70
+```
+
+Point-cloud inference on a prepared observation uses PyTorch, NumPy and the Bridge checkpoint. The optional mesh refinement also requires the eight-component pose prior from SMPLify. [SMPLify](https://smplify.is.tue.mpg.de/)
+
 ## BEHAVE
 
 Prepare the BEHAVE dataset with the SS-HMR BEHAVE generator. Keep `train_data.npy`, `test_data.npy` and the referenced sensor pickles together under the processed data directory. Each row contains `gender`, `gt_pose[156]`, `gt_shape[10]`, `camLoc[3]` and either an embedded `point_cloud` or a `data_dir` pointing to it. The body directory contains `SMPLH_male.pkl` and `SMPLH_female.pkl`. [BEHAVE dataset and tools](https://github.com/xiexh20/behave-dataset) · [SS-HMR preprocessing](https://github.com/suchang-99/SS-HMR#data-processing)
