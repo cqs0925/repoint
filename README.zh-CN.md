@@ -34,16 +34,21 @@ python -m unittest discover -s tests -p 'test_bridge.py'
 
 **训练权重。** 每个下游数据集有一个约 0.98 GiB 的分包，内含 `bridge.pt` 和 `regressor.pt`。复现 BEHAVE 训练需另用 PT-015 第 85 轮，SLOPER4D 需 PT-004 最终权重，M4Human 从零训练。共 8 个权重，合包 4.89 GiB，尚无公开下载地址。[权重清单与 SHA-256](docs/distribution.md#trained-checkpoints) · [用 BEHAVE 权重运行示例](demo/README.md)
 
-## 4. 数据集格式、大小与统计
+## 4. 数据集与训练预处理
 
-**第一阶段：准备数据集。** 一条样本包含一份固定点数采样前的人体观测点云 `[Mᵢ, 3]`，以及对应的完整 GT 人体网格（有序顶点和三角面）。两者在同一坐标系中，以米为单位。雷达多帧输入对应中心帧的 GT。每条记录保留样本编号和划分，同一拓扑的三角面只需存一份。
+**数据包只保存第一阶段。** BEHAVE 和 SLOPER4D 沿用 SS-HMR 已处理的观测，保留上游的人体筛选、点数限制和相应的时序处理。M4Human 沿用其三帧雷达融合和离群点过滤。每条样本保存 **repoint 采样前的全部有效 XYZ** 和同一坐标系下的**完整 GT 人体网格**（米）。样本索引保留原划分，同一拓扑的三角面只存一次。三份 ZIP 已在本地生成。持有相应数据授权的读者可用 `export-geometry` 自建。
 
-| 数据集 | 训练 / 验证 / 测试样本 | 每条观测的有效点数 | 完整 GT 网格 | XYZ 预计大小 |
+| 数据集 | 训练 / 验证 / 测试样本 | 每条观测的点数 | 完整 GT 网格 | 第一阶段 ZIP |
 | --- | --- | ---: | --- | ---: |
-| BEHAVE | 22,838 / — / 9,179 | 177–1,024 | SMPL-H，6,890 顶点 | 2.83 GiB |
-| SLOPER4D | 22,840 / — / 9,788 | 98–1,024 | SMPL，6,890 顶点 | 2.79 GiB |
-| M4Human | 74,140 / 5,104 / 19,938 | 30–1,275 | SMPL-X 映射到 SMPL 的 6,890 顶点 | 8.26 GiB |
+| BEHAVE | 22,838 / — / 9,179 | 177–1,024 | SMPL-H，6,890 顶点 | 2.57 GiB |
+| SLOPER4D | 22,840 / — / 9,788 | 98–1,024 | SMPL，6,890 顶点 | 2.34 GiB |
+| M4Human | 74,140 / 5,104 / 19,938 | 30–1,275 | 中心帧 SMPL-X 映射到 SMPL，6,890 顶点 | 7.15 GiB |
 
-表中点数统计在 **repoint 采样前**。BEHAVE 和 SLOPER4D 的历史 SS-HMR 输入在上游已限制为最多 1,024 点。BEHAVE 按相机视角计样本。M4Human 使用 P3/S2、三帧雷达窗口和中心帧步长 2。按每条观测保存一次完整的 6,890 顶点网格，163,827 条样本的未压缩 float32 XYZ 共约 **13.89 GiB**，另计面片和元数据。这是导出估算，目前没有这三套数据的完整成对 ZIP。若 M4Human 保留原生 10,475 顶点，三套合计约 **17.86 GiB**。
+**第二阶段属于 repoint 方法。** 从同一条观测和它的 GT 网格分别取 `N` 个点，两端共用观测中心和半径归一化，再用 Hungarian matching 将目标点按输入顺序排列。默认每端点数为 BEHAVE 1,000、SLOPER4D 2,000、M4Human 500。训练点对由本地命令生成，改变输入采样、GT 采样、点数或 matching 都可以使用同一个第一阶段包。
 
-**第二阶段：为训练采样和匹配。** 分别从观测点云和 GT 网格取 `N` 个点（BEHAVE 1,000、SLOPER4D 2,000、M4Human 500）。两端都用观测点云的中心和半径归一化，再做 Hungarian 一对一匹配，按输入点顺序排列目标点。训练读取这两组 `[N, 3]` 数组，推理只需观测点。此前统计的 **3.28 GiB** 是各划分采样并匹配后的点对和清单。[预处理命令与上游文件](docs/data.md) · [打包统计与分发许可](docs/distribution.md) · [合成预训练](docs/pretraining.md)
+```bash
+unzip repoint-stage1-behave.zip -d data/behave/geometry
+python run.py sample-pairs behave --neutral-smpl /path/to/SMPL_NEUTRAL.pkl
+```
+
+[第二阶段采样、匹配与消融说明](docs/sampling.zh-CN.md) · [第一阶段格式与导出](docs/data.md) · [采样和匹配代码](scripts/prepare/geometry_pairs.py) · [文件清单、大小与分发许可](docs/distribution.md)

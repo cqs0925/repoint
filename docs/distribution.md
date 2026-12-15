@@ -1,6 +1,6 @@
 # Data and checkpoint distribution
 
-The public source includes preparation code, configurations, split fingerprints and a synthetic point-cloud example. The reference checkpoints are packaged separately. There was no verified public download for the weights or the prepared caches on 14 December 2026. The inventory below identifies the artifacts and the upstream terms relevant to hosting them on Hugging Face. Sizes use decimal MB and GB unless marked GiB. [Synthetic example](../demo/README.md) · [Third-party materials](../THIRD_PARTY.md)
+The public repository contains preparation code, configurations, split fingerprints and a synthetic point-cloud example. The reference checkpoints and the three downstream geometry datasets are packaged separately. The inventory below documents those packages and the upstream terms for a future data or model release on Hugging Face. Sizes use decimal MB and GB unless marked GiB. [Synthetic example](../demo/README.md) · [Third-party materials](../THIRD_PARTY.md)
 
 ## Trained checkpoints
 
@@ -28,32 +28,40 @@ For a future model release, host one copy of each checkpoint with its checksum, 
 
 ## Stage 1 · Observations and complete ground-truth meshes
 
-For an authorized downstream dataset release, package one pair per observation. Each pair contains **the measured XYZ cloud before repoint takes a fixed number of points, and the complete fitted body mesh for the same frame**. Store both in the same physical coordinate system in metres. Keep every valid input point available at that step, so the number of observations can vary from frame to frame. Keep the full mesh in vertex order, with its triangle faces stored once per topology. An observation identifier and split tie the two arrays together. Retain the camera identifier for multi-view records. For a temporal observation, also identify the contributing sensor frames and the center frame that supplies GT.
+Each prepared Stage 1 dataset contains one observation and one complete, fitted mesh per record, in metres and in the same coordinate frame. BEHAVE and SLOPER4D use the processed SS-HMR observations at the input to repoint. M4Human uses the reference temporal fusion and observation-only filter. The export stores all retained points before repoint's fixed-count sampling. All three datasets use the 6,890-vertex SMPL topology.
 
-The reference runs reconstruct full meshes from fitted parameters during preparation. Their saved upstream inputs and the scope of the existing size measurements are listed below.
+The three geometry archives are named `repoint-stage1-behave.zip`, `repoint-stage1-sloper4d.zip` and `repoint-stage1-m4human.zip`. To use the BEHAVE archive, run `unzip repoint-stage1-behave.zip -d data/behave/geometry` from the repository root. Each dataset directory contains `metadata.json`, `faces.npy` and a directory per split. Each split stores the concatenated observed coordinates (`source_xyz.npy`), record offsets (`source_offsets.npy`), complete meshes (`vertices.npy`) and row identities (`records.jsonl`). This geometry can be reused to sample endpoints and compare matching methods without decoding the mesh again. [File format and export command](data.md) · [Geometry exporter](../scripts/prepare/geometry_export.py) · [Pair builder](../scripts/prepare/geometry_pairs.py)
 
-| Dataset | Observation available before repoint sampling | Ground truth for that observation | Measured upstream files |
+| Dataset | Input at the export boundary | GT for the same observation | Upstream files used by the reference preparation |
 | --- | --- | --- | --- |
-| BEHAVE | Valid human depth points from the SS-HMR sensor record for that camera and frame. The saved upstream cloud already contains at most 1,024 valid points. | Full translated, gender-specific SMPL-H mesh (6,890 vertices), decoded from the saved pose, shape and translation | Two record files (43.03 MB) and 32,017 referenced sensor files (406.36 MB) |
-| SLOPER4D | Valid entries in the fused SS-HMR LiDAR row. The upstream row already has at most 1,024 valid points, with zero padding. Recovering the larger pre-SS-HMR measurement would require the upstream sequence data and its frame correspondence. | Full male SMPL mesh (6,890 vertices), decoded from the row's fit and transformed into the saved sensor frame | Two SS-HMR record files with embedded observations (832.21 MB) |
-| M4Human | The available radar frames at `t−1, t, t+1`, fused and body-filtered before FPS. Centers use stride two and the recorded P3/S2 splits. | Full calibrated SMPL-X mesh at `t` (10,475 vertices). For a common SMPL topology, apply the full SMPL-X-to-SMPL map to obtain 6,890 vertices before training-point selection. | Four upstream LMDB stores and the split index (about 9.89 GB), covering the source collection |
+| BEHAVE | Valid points from one processed SS-HMR depth view, up to 1,024 points | Full translated, gender-specific SMPL-H fit | Two record files (43.03 MB) and 32,017 referenced sensor files (406.36 MB) |
+| SLOPER4D | Valid points from one fused SS-HMR LiDAR row, up to 1,024 points after removing zero padding | Full male SMPL fit aligned to this observation | Two SS-HMR record files with embedded observations (832.21 MB) |
+| M4Human | The available radar measurements at `t−1, t, t+1`, fused and body-filtered before FPS, using stride two and the P3/S2 splits | Full calibrated SMPL-X fit at `t`, mapped to 6,890 vertices using the complete SMPL-X-to-SMPL map | Four LMDB stores and the split index (about 9.89 GB) covering the upstream collection |
 
-The source sizes above count the upstream records as stored. For the proposed Stage 1 export, the following counts cover **all observations in the saved splits**. One BEHAVE record is a camera observation, and several cameras can observe the same frame. One M4Human record is a retained center frame. Observation counts for BEHAVE and SLOPER4D refer to the valid points available after upstream processing. M4Human counts use the fused, filtered radar measurements before sampling.
+The following counts cover all records in the saved splits. One BEHAVE record is one camera observation. A body seen by several cameras contributes a record for each observed view. One M4Human record corresponds to one retained center frame.
 
 | Dataset | Records | Valid input points per record (min–max) | Total valid input points | Estimated coordinate bytes, full 6,890-vertex GT per record | GiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | BEHAVE | 32,017 | 177–1,024 | 32,783,068 | 3,040,562,376 | 2.83 |
-| SLOPER4D | 32,628 | 98–1,024 | 24,813,819 | 2,995,448,868 | 2.79 |
-| M4Human | 99,182 | 30–1,275 | 56,129,700 | 8,873,924,160 | 8.26 |
-| **Total** | **163,827** | **30–1,275** | **113,726,587** | **14,909,935,404** | **13.89** |
+| SLOPER4D | 32,628 | 98–1,024 | 24,813,819 | 3,293,214,696 | 3.07 |
+| M4Human | 99,182 | 30–1,275 | 56,129,700 | 9,547,480,560 | 8.89 |
+| **Total** | **163,827** | **30–1,275** | **113,726,587** | **15,881,257,632** | **14.79** |
 
-The point and record counts were measured. The byte estimate is `12 × (valid input points + records × vertices per mesh)` for XYZ in float32, storing one complete mesh per observation. Using the native 10,475-vertex GT for M4Human gives 13,140,733,800 bytes (12.24 GiB) for M4Human and 19,176,745,044 bytes (17.86 GiB) for all three datasets. Faces, identifiers, offsets and headers add storage, and deduplication or compression can reduce it. The Stage 1 ZIP size has not been measured. [Dataset-specific preparation](data.md) · [Upstream permissions](#upstream-permissions-by-artifact)
+The point and record counts were measured. Every complete mesh uses float32 XYZ. The observation uses float32 XYZ for BEHAVE and float64 XYZ for SLOPER4D and M4Human to preserve sampling precision. Coordinate bytes equal `12 × 6,890 × records + bytes_per_observed_point × valid_input_points`, with 12 or 24 bytes per observed point, respectively. Faces, record identifiers, offsets and file headers add storage. [Dataset-specific preparation](data.md) · [Upstream permissions](#upstream-permissions-by-artifact)
 
-**Earlier sensor observations.** In the audited SLOPER4D inputs, all 32,628 historical split rows could be linked to a unique original sequence and frame using the saved fit. Their single-frame segmented LiDAR clouds contain 31,982,610 valid points (101–7,191 per frame). Storing these points and one 6,890-vertex float32 GT per record would take 3,081,474,360 coordinate bytes (2.87 GiB). This would provide a different observation from the temporally fused SS-HMR rows used in training. For BEHAVE, the upstream archive includes examples of per-camera depth, person masks and fitted meshes. A sample-level export from those measurements requires camera calibration and verification of the correspondence across the full split. Its point count and packed size have not been measured here.
+The three local ZIPs contain only Stage 1 data. Each archive was read back and the SHA-256 of every member was checked against the exported file. The archives also have the following file-level checksums.
+
+| Local archive | ZIP bytes | Uncompressed file bytes | SHA-256 of ZIP |
+| --- | ---: | ---: | --- |
+| `repoint-stage1-behave.zip` | 2,757,197,648 | 3,044,247,740 | `ff8c068c386e16272bd3225b97acb56e002e4dc04b006126a4e6bad318954128` |
+| `repoint-stage1-sloper4d.zip` | 2,508,293,899 | 3,294,371,329 | `aa222b8f3531fd2e5e5b7a8572fa9c4c65783add43c46f6b5d5467d0a342fa92` |
+| `repoint-stage1-m4human.zip` | 7,673,239,009 | 9,557,617,940 | `86c0d0203241d2f84e6168f21a36d5165ad878bc90486f9a3b65bb3d94e51f07` |
+
+Together the three ZIPs occupy 12,938,730,556 bytes (12.05 GiB). Keep `SHA256SUMS` beside the ZIPs and run `sha256sum -c SHA256SUMS` before unpacking.
 
 ## Stage 2 · Sampled training caches
 
-For training, sample the observed cloud to the selected point budget and sample the same number of target vertices from the fitted body using the recipe's fixed template indices. Express both endpoints in the observed cloud's normalized coordinate frame, then match the target to the input with a one-to-one Hungarian assignment on squared XYZ distance. Only the target rows change order. A new point budget or matching strategy can be prepared from the same Stage 1 examples.
+To build an experiment from a Stage 1 directory, run `python run.py sample-pairs` with the dataset name, its geometry directory, the neutral template and an output directory. The reference method samples the observed cloud to the selected point budget and selects the same number of target vertices from the fitted body using the recipe's fixed template indices. Express both endpoints in the observed cloud's normalized coordinate frame, then match the target to the input with a one-to-one Hungarian assignment on squared XYZ distance. Only the target rows change order. The pair builder lets you vary input sampling, template vertex sampling, matching, or the point budget independently. Give each variant its own output directory. A matching ablation holds the observations and sampled target vertices fixed. [Controls for sampling and matching](data.md#sampling-ablations) · [BEHAVE matching commands](data.md#matching-ablations)
 
 The reference `clean/` and `bridge/` sizes below measure **derived training and evaluation files**. In `bridge/`, `<split>_source.npy` and `<split>_points.npy` are the sampled source and matched target, both `float32 [records, points, 3]`. The pair columns also include `bridge/metadata.json`. Figures are logical uncompressed **GB**, rounded to three decimals.
 
@@ -69,7 +77,7 @@ For the three checkpoint configurations, the train arrays alone occupy 2,534,112
 
 The BEHAVE random-permutation and Sinkhorn matching ablations each retain 22,838 training and 9,179 test records at 1,000 points. Together with their archived diagnostics, they add 1,025,151,794 unique bytes (0.955 GiB) beyond the standard cache. Both variants can be rebuilt from authorized local pairs. [Matching ablations](data.md#matching-ablations)
 
-**Moving a cache to another machine.** The historical clean metadata contains absolute paths to upstream records and body assets. Zipping those directories alone leaves evaluation looking for files on the machine that prepared them. Rebuild the caches with the public preparation commands, or relocate each external reference to the licensed local copy and verify the upstream hashes, split identities and asset hashes. Run one real benchmark frame on the target machine before using a relocated cache for full evaluation. [Portable preparation](data.md) · [Evaluation commands](workflows.md)
+**Body evaluation on another machine.** The historical clean metadata contains absolute paths to upstream records and body assets. Zipping those directories alone leaves evaluation looking for files on the machine that prepared them. Rebuild the caches with the public preparation commands, or relocate each external reference to the licensed local copy and verify the upstream hashes, split identities and asset hashes. Run one real benchmark frame on the target machine before using a relocated cache for full evaluation. [Portable preparation](data.md) · [Evaluation commands](workflows.md)
 
 **Publishing example frames.** A first-row preview, a short prefix of either split or a normalized source/target pair still carries the underlying person's measurements or fitted geometry. Retain these examples locally under the applicable dataset terms. The repository demo uses independently generated coordinates. For an authorized Stage 1 release, preserve the saved row order, identifiers, metric transforms and split fingerprints so released regressors can verify their inputs. [Demo provenance](../demo/README.md) · [Split fingerprints](../scripts/prepare/reference_splits.json)
 

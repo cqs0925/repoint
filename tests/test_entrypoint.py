@@ -32,6 +32,17 @@ class EntryPointTests(unittest.TestCase):
                     self.assertEqual(module, "unipoint.training.bridge")
                     self.assertTrue(Path(options[options.index("--config") + 1]).is_file())
 
+    def test_geometry_commands_use_separate_source_and_training_directories(self):
+        for dataset in run.DATASETS:
+            export, args = self.dispatch("export-geometry", dataset)
+            geometry = str(run.ROOT / "data" / dataset / "geometry")
+            self.assertEqual(export, "scripts.prepare.geometry_export")
+            self.assertEqual(args, ["--dataset", dataset, "--output", geometry])
+            sample, args = self.dispatch("sample-pairs", dataset, "--num-points", "300")
+            self.assertEqual(sample, "scripts.prepare.geometry_pairs")
+            self.assertEqual(args, ["--dataset", dataset, "--input", geometry, "--output",
+                                    str(run.ROOT / "data" / dataset / "bridge"), "--num-points", "300"])
+
     def test_matching_cache_options_are_forwarded(self):
         flags = ["--parent", "in", "--mode", "random_permutation", "--output", "out"]
         self.assertEqual(self.dispatch("prepare-matching", *flags), ("scripts.prepare.matching", flags))

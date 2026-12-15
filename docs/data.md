@@ -1,40 +1,84 @@
 # Prepare the data
 
-## Stage 1 · Pair an observation with its full GT mesh
+## Stage 1 · Package the observation and the complete mesh
 
-One downstream example pairs **all available human XYZ observations before repoint samples a fixed number** with **the full fitted body mesh at that time**. Both use the same physical coordinate system in metres. A depth camera view is one observation even when another camera sees the same body at the same time. For a temporal radar window, the middle frame supplies the mesh.
+Each record contains a variable-length cloud of observed XYZ points and the complete ground-truth mesh in the same coordinate frame, in metres. For BEHAVE and SLOPER4D the input is the saved SS-HMR observation, before repoint's fixed-count sampling. M4Human uses the fused, filtered radar observation for its center frame. Every packaged mesh has 6,890 vertices in SMPL order.
 
-| Field in a prepared example | Contents |
-| --- | --- |
-| Sample identity and split | Stable upstream row or frame ID and train/val/test assignment. Preserve the saved view index or temporal window IDs where available. For depth reconstruction, keep the physical camera ID and its calibration separately. |
-| Observation | A variable-length `[M_i, 3]` array of measured XYZ in metres. Keep the available valid points in their original order, before fixed-count sampling, padding or normalization by repoint. |
-| GT mesh | All posed, translated vertices `[V, 3]` in the observation frame, in the model's vertex order. Store triangle indices `[T, 3]` once per topology and identify that topology. |
-
-This describes the geometry to exchange when it has already been prepared. The published `python run.py prepare <dataset>` commands read the dataset-specific inputs below. They decode meshes from fits in memory and write Stage 2 caches; they do not currently accept a generic point-cloud/mesh file pair. The paired geometry suffices as supervision for the Bridge. The body regressor and the original body benchmarks use additional fit parameters and evaluation metadata.
-
-| Dataset | Stage 1 observation | GT mesh from the same record |
+| Dataset | Packaged observation | Packaged GT mesh |
 | --- | --- | --- |
-| BEHAVE | Valid points from one saved SS-HMR depth view. SS-HMR already reduced the view to at most 1,024 points. | Gender-specific SMPL-H, 6,890 vertices, with the recorded pose, shape and translation. |
-| SLOPER4D | Non-padding points from an SS-HMR fused LiDAR row. The stored row has 1,024 slots after upstream truncation or padding. | Male SMPL, 6,890 vertices, aligned to the saved measurement frame. |
-| M4Human | Retained radar points after merging the available neighbors at `t−1, t, t+1` and applying the observation-only filter. | Calibrated center-frame SMPL-X, 10,475 native vertices. Applying the full SMPL-X → SMPL map gives a complete mesh on the shared 6,890-vertex topology. |
+| BEHAVE | Valid points from one saved SS-HMR depth view, up to 1,024 points. Each camera observation counts as one record. | Translated, gender-specific SMPL-H fit for that observation. |
+| SLOPER4D | Valid points from the saved SS-HMR fused LiDAR row, with zero padding removed. A row has up to 1,024 valid points. | Male SMPL fit aligned to the saved observation frame. |
+| M4Human | Available radar measurements at `t−1, t, t+1` after temporal fusion and the observation-only body filter. | Calibrated SMPL-X fit at `t`, mapped with the complete SMPL-X → SMPL transfer matrix. |
 
-For BEHAVE and SLOPER4D, “before sampling” in the reference size table refers to repoint's input. To prepare a dataset from earlier measurements, preserve a separate description of the source. For BEHAVE this would use the original per-camera depth and person mask, camera calibration and a fit in the same frame. A saved SS-HMR view index can differ from a physical camera ID if an empty view was skipped. For SLOPER4D the original segmented LiDAR cloud at the center frame is also available for each reference record. It has 101–7,191 valid points across these records. Using single-frame observations changes the temporal fusion used by the reference recipe. [Source inventory and size estimates](distribution.md)
+A dataset directory has `metadata.json` and `faces.npy` at its root. It has one directory per available split (`train/`, `test/`, and `val/` for M4Human). The split directory stores the following files, where `F` is the number of records and `R` is the total number of observed points in that split.
 
-For M4Human, the reference implementation projects just the required rows of the topology map when building training targets. A full 6,890-vertex export would apply every row.
+| File | Shape or contents |
+| --- | --- |
+| `source_xyz.npy` | `[R, 3]`, observed points concatenated in record order. BEHAVE uses float32. SLOPER4D and M4Human preserve float64 coordinates for sampling. |
+| `source_offsets.npy` | `int64 [F+1]`, start and end offsets into `source_xyz.npy` |
+| `vertices.npy` | `float32 [F, 6890, 3]`, complete posed mesh for each record |
+| `records.jsonl` | One identity record per row, including the upstream `source_index` |
+
+To read record `i`, take `source_xyz[offsets[i]:offsets[i+1]]` and `vertices[i]`. Use the root `faces.npy` (`int32 [triangles, 3]`) for all meshes. The dataset can be reused with different point budgets or matching rules. The Bridge only needs paired geometry for supervision. The original body-regression and mesh benchmarks also require their fitted-body labels and evaluation metadata.
+
+If you have an authorized Stage 1 ZIP, unpack it directly to the dataset's geometry directory. The ZIP contains the root files and split directories at its top level. Use `repoint-stage1-sloper4d.zip` or `repoint-stage1-m4human.zip` with the corresponding dataset directory for the other benchmarks.
+
+```bash
+unzip repoint-stage1-behave.zip -d data/behave/geometry
+```
+
+To create a Stage 1 directory directly from the processed records, use the commands for your dataset below. Run from the repository root and choose a new output directory. `--neutral-smpl` supplies the common mesh topology. `--body-model-root` supplies the body models that decode each dataset's fitted parameters. On Slurm, run each numerical command with `srun` inside an allocation.
+
+```bash
+neutral_smpl=/models/smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl
+
+python run.py export-geometry behave --input /data/BEHAVE/processed \
+  --body-model-root /models/smplh --neutral-smpl "$neutral_smpl" \
+  --output data/behave/geometry --device cuda
+
+python run.py export-geometry sloper4d --input /data/SLOPER4D \
+  --body-model-root /models/smpl --neutral-smpl "$neutral_smpl" \
+  --output data/sloper4d/geometry --device cuda
+
+python run.py export-geometry m4human --input /data/M4Human/rf3dpose_all \
+  --body-model-root /models/smplx --neutral-smpl "$neutral_smpl" \
+  --projection assets/transfer/smplx_to_smpl_numeric.npz \
+  --output data/m4human/geometry --device cuda
+```
+
+The exporter defaults to CPU. To generate geometry and validate it against an existing reference `clean/` cache, supply `--cache-dir` instead. This mode also requires access to its recorded observations, fits and licensed body assets. For example:
+
+```bash
+python run.py export-geometry behave --cache-dir data/behave/clean \
+  --output data/behave/geometry-checked --device cuda
+```
+
+The dataset sections below identify the required input files and show how to build the reference caches for body training and evaluation. [Geometry exporter](../scripts/prepare/geometry_export.py) · [M4Human projection setup](#m4human) · [Sizes and distribution](distribution.md)
 
 ## Stage 2 · Sample both endpoints and match them
 
-1. Sample `N` input points from the observation using the dataset recipe below. The input's center and radius come from the available observation before fixed-count selection.
-2. Independently select `N` target vertices on the posed GT mesh. The reference recipes use FPS once on a neutral SMPL v1.1 template with seed 17, restricted to vertices dominated by joints 0–21. The same ordered vertex IDs apply to all frames at that point budget.
-3. Express both point sets using the observation's center and radius. Within each example, solve the one-to-one Hungarian assignment minimizing the sum of squared XYZ distances. Keep the input order and reorder the target points. The resulting training pair is two `float32 [N, 3]` arrays. At inference, only the sampled observation is needed.
+1. Compute the center and maximum radius of the available observation. Select `N` input points according to the dataset recipe. BEHAVE first forms the reference 1,024-point support. Short observations repeat points as needed.
+2. Independently select `N` target vertices from the complete mesh. The reference recipes run farthest-point sampling (FPS) on a neutral SMPL v1.1 template with seed 17, restricted to vertices dominated by joints 0–21. Reuse the selected vertex IDs across all records of that point budget.
+3. Express both endpoints using the observation's center and radius. Hungarian matching minimizes the sum of squared XYZ distances and reorders just the target. This produces two aligned `float32 [N, 3]` arrays per training example. Inference requires only the sampled observation.
 
-| Reference recipe | Train / validation / test examples | Training points per endpoint |
+| Reference recipe | Train / validation / test records | Points per endpoint |
 | --- | --- | ---: |
 | BEHAVE · BH-091 | 22,838 / — / 9,179 | 1,000 |
 | SLOPER4D · S4-062 | 22,840 / — / 9,788 | 2,000 |
 | M4Human · M4-033 | 74,140 / 5,104 / 19,938 | 500 |
 
-To reproduce a reference split, keep the upstream row order, measurements and fitted-body assets. Regenerating an upstream split can change its measurements or row order. Run the commands below from the repository root. On Slurm, use `srun` inside an allocation. CUDA is the default body-decoding device. Use `--device cpu` for CPU preparation. [Reference split fingerprints](../scripts/prepare/reference_splits.json) · [Sizes and packaging](distribution.md) · [SMPL](https://smpl.is.tue.mpg.de/) · [SMPL-H](https://mano.is.tue.mpg.de/) · [SMPL-X](https://smpl-x.is.tue.mpg.de/)
+For example, after unpacking the BEHAVE Stage 1 archive into a fresh checkout, build the paired cache at the location used by the BEHAVE training recipe. Its reference training run also needs the PT-015 epoch-85 initialization described in the README. If you already have a legacy `data/behave/bridge/`, use that for the reference run or pass a fresh output path and configure the trainer to read it.
+
+```bash
+python run.py sample-pairs behave --input data/behave/geometry \
+  --output data/behave/bridge --neutral-smpl /models/smpl/SMPL_NEUTRAL.pkl \
+  --num-points 1000 --input-sampling fps --target-sampling fps --matching hungarian
+python run.py train behave
+```
+
+The default input is `data/<dataset>/geometry/`. Supply either the licensed neutral SMPL file via `--neutral-smpl` or the ordered template vertex IDs via `--vertex-indices` (exactly `N` distinct 0-based vertex IDs in a one-dimensional integer NPY file, such as `data/behave/clean/vertex_indices.npy` for the reference BEHAVE budget). The point budgets above are the dataset defaults. Choose a different `--num-points` to prepare a new experiment. When training at a new point budget, check the model configuration and checkpoint initialization policy. In particular, the BEHAVE reference configuration requires an initialization with the same point count. The export preserves the input precision used by the reference sampler. This matters for SLOPER4D in particular, where rounding metric coordinates before FPS can change the selection order. Use the same geometry and sampler for both sides of a matching ablation. [Pair builder](../scripts/prepare/geometry_pairs.py) · [Reference training configurations](../configs) · [Training and evaluation](workflows.md)
+
+For the reference point budgets and Hungarian matching, three records from each of the seven splits were checked against the historical training cache (21 records total). The source arrays matched element for element. For every selected GT vertex, the assigned measured XYZ also matched exactly in those records. Repeated input coordinates in SLOPER4D and M4Human can exchange row positions in an equally valid assignment.
 
 ## Runtime for body models
 
@@ -49,7 +93,7 @@ Point-cloud inference on a prepared observation uses PyTorch, NumPy and the Brid
 
 ## BEHAVE
 
-Prepare the BEHAVE dataset with the SS-HMR BEHAVE generator. Keep `train_data.npy`, `test_data.npy` and the referenced sensor pickles together under the processed data directory. Each row contains `gender`, `gt_pose[156]`, `gt_shape[10]`, `camLoc[3]` and either an embedded `point_cloud` or a `data_dir` pointing to it. The body directory contains `SMPLH_male.pkl` and `SMPLH_female.pkl`. [BEHAVE dataset and tools](https://github.com/xiexh20/behave-dataset) · [SS-HMR preprocessing](https://github.com/suchang-99/SS-HMR#data-processing)
+Start with the processed SS-HMR BEHAVE records. Keep `train_data.npy`, `test_data.npy` and the referenced sensor pickles together under the processed data directory. Each row contains `gender`, `gt_pose[156]`, `gt_shape[10]`, `camLoc[3]` and either an embedded `point_cloud` or a `data_dir` pointing to it. The body directory contains `SMPLH_male.pkl` and `SMPLH_female.pkl`. [BEHAVE dataset and tools](https://github.com/xiexh20/behave-dataset) · [SS-HMR preprocessing](https://github.com/suchang-99/SS-HMR#data-processing)
 
 ```bash
 python run.py prepare behave \
@@ -60,7 +104,7 @@ python run.py prepare behave \
 
 For **training**, the adapter normalizes all valid, nonzero observed XYZ using their own mean and maximum radius, reproduces the recorded 1,024-point measured support, then applies input-only FPS with seed 23 and the source row. GT comes from the full translated, gender-specific SMPL-H fit.
 
-For the **reported BH-091 test**, the evaluator selects 1,000 points directly from the valid raw measurement using seed `23 + source_index` and the same full-observation normalization. It repeats the measurement cyclically when the support is short. Preserve both the source rows and their referenced sensor pickles after preparation. To extract the exact benchmark input for row 0 on a compute node, run the following snippet.
+For the **reported BH-091 test**, the evaluator selects 1,000 points directly from the valid saved SS-HMR measurement using seed `23 + source_index` and the same full-observation normalization. It repeats the measurement cyclically when the support is short. Preserve both the source rows and their referenced sensor pickles after preparation. To extract the exact benchmark input for row 0 on a compute node, run the following snippet.
 
 ```python
 from pathlib import Path
@@ -76,7 +120,7 @@ np.save("behave_row0.npy", observed)
 
 ## SLOPER4D
 
-Use the SS-HMR SLOPER4D preprocessing to create `ntrain_data.npy` and `ntest_data.npy` from the sequence labels. Each saved row has a zero-padded `point_cloud[1024,3]`, `gt_pose[72]`, `gt_shape[10]`, `camLoc[3]` and `gt_joints3d[24,3]`. The adapter preserves the existing record-level split and upstream time fusion. It checks the decoded male SMPL joints against the saved labels. [SLOPER4D dataset](https://github.com/climbingdaily/SLOPER4D) · [SS-HMR preprocessing](https://github.com/suchang-99/SS-HMR#data-processing)
+Start with the processed SS-HMR SLOPER4D records `ntrain_data.npy` and `ntest_data.npy`. Each saved row has a zero-padded `point_cloud[1024,3]`, `gt_pose[72]`, `gt_shape[10]`, `camLoc[3]` and `gt_joints3d[24,3]`. The adapter preserves the existing record-level split and upstream time fusion. It checks the decoded male SMPL joints against the saved labels. [SLOPER4D dataset](https://github.com/climbingdaily/SLOPER4D) · [SS-HMR preprocessing](https://github.com/suchang-99/SS-HMR#data-processing)
 
 ```bash
 python run.py prepare sloper4d \
@@ -107,7 +151,7 @@ The recipe selects paper P3 actions 36–50 from the official full `p1/s2` cross
 
 ## Stage 2 cache outputs
 
-Each command writes `data/<dataset>/clean/` and `data/<dataset>/bridge/`. The small `paired/` staging descriptor shares clean array files through hard links on the same filesystem. Choose a separate `--output` when changing the point count or assets. Keep upstream inputs accessible for cache provenance and body decoding.
+The dataset-specific `prepare` commands above write `data/<dataset>/clean/` and `data/<dataset>/bridge/`. The geometry-only `sample-pairs` command writes paired training data to the chosen output directory. The small `paired/` staging descriptor shares clean array files through hard links on the same filesystem. Choose a separate `--output` when changing the point count or assets. Keep upstream inputs accessible for cache provenance and body decoding.
 
 | File | Meaning |
 | --- | --- |
@@ -121,13 +165,34 @@ Each command writes `data/<dataset>/clean/` and `data/<dataset>/bridge/`. The sm
 
 Recover metric coordinates using `xyz_m = xyz_normalized * sensor_radius_m + sensor_center_m`. At inference, both quantities come from the observed cloud. Refinement and body regression also require the corresponding body-model assets.
 
+## Sampling ablations
+
+Use the same Stage 1 archive and saved split throughout a comparison. The paired cache builder exposes four separate controls.
+
+| What to vary | Option | What stays fixed |
+| --- | --- | --- |
+| Input sampling | `--input-sampling fps\|random` | Change the selection of measured points. Keep the target vertex IDs, `N` and matching rule. |
+| Target sampling | `--target-sampling fps\|random` with `--neutral-smpl` | Select `N` mesh vertex IDs from the same eligible body region on the neutral template with seed 17. Reuse the selected IDs for every record. Keep source sampling and matching fixed. For a custom target set, supply its exact ordered IDs with `--vertex-indices`. |
+| Matching | `--matching hungarian\|random_permutation\|sinkhorn_ot` | Keep both endpoint selections and `N` fixed. Hungarian and random permutation pair each sampled target vertex once. Soft Sinkhorn assigns a weighted target barycenter to each input. |
+| Point budget | `--num-points N` | Change the input and target point count together. Keep both sampling methods, the matching algorithm, records, splits and training settings fixed. Check checkpoint compatibility with the new `N`. |
+
+Run `sample-pairs` again with the chosen option and a new `--output`. For an input- or target-sampling experiment, copy `configs/behave/bridge.json` alongside the original and update `data.train_path` and `data.train_source_path` to the new arrays. Pass the copy to `python run.py train behave --config <config> --output-dir <run-dir>`. Use the same initialization, seed, optimizer and evaluation protocol when comparing sampling or matching.
+
 ## Matching ablations
 
-Build the standard BEHAVE cache before deriving either alternative. Each command writes a new cache with the same measured inputs and a different supervised target. Random permutation uses seed 170023 plus the row and split offset. Soft Sinkhorn uses 32 log-domain iterations, squared XYZ costs and epsilon 0.05, then computes a target barycenter per source row.
+The following writes the two BEHAVE variants to the paths used by the recorded ablation recipes. Each starts from the same Stage 1 geometry as the standard Hungarian command above.
 
 ```bash
-python run.py prepare-matching --parent data/behave/bridge --mode random_permutation --output data/behave/bridge-random
-python run.py prepare-matching --parent data/behave/bridge --mode sinkhorn_ot --output data/behave/bridge-sinkhorn
+python run.py sample-pairs behave --input data/behave/geometry \
+  --neutral-smpl /models/smpl/SMPL_NEUTRAL.pkl --num-points 1000 \
+  --matching random_permutation --output data/behave/bridge-random
+python run.py sample-pairs behave --input data/behave/geometry \
+  --neutral-smpl /models/smpl/SMPL_NEUTRAL.pkl --num-points 1000 \
+  --matching sinkhorn_ot --output data/behave/bridge-sinkhorn
+python run.py ablate behave_random_permutation
+python run.py ablate behave_sinkhorn_ot
 ```
+
+If you have the historical BEHAVE `prepare` cache, `prepare-matching` can derive both alternative targets from its standard Hungarian permutation. The other recorded ablations change model grouping, Bridge noise or learning rate and can reuse the standard paired training cache. [Target-matching methods](../unipoint/datasets/target_matching.py) · [Recorded experiments](workflows.md#ablations)
 
 The synthetic pretraining data path is documented separately. [Pretraining](pretraining.md)

@@ -21,6 +21,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     descriptions = {
         "prepare": "Build paired training and evaluation caches from local dataset assets.",
+        "export-geometry": "Export observations and full GT meshes before repoint sampling.",
+        "sample-pairs": "Sample a prepared geometry dataset and match the endpoints for training.",
         "infer": "Restore one observed point cloud or a batch using a released Bridge.",
         "prepare-pretrain": "Generate synthetic multi-view data from decoded human bodies.",
         "pretrain": "Train a Bridge on the prepared synthetic pretraining cache.",
@@ -62,6 +64,14 @@ def main(argv=None):
     if name == "prepare":
         module = f"scripts.prepare.{dataset}"
         options = ["--output", ROOT / "data" / dataset]
+    elif name in ("export-geometry", "sample-pairs"):
+        geometry = ROOT / "data" / dataset / "geometry"
+        if name == "export-geometry":
+            module = "scripts.prepare.geometry_export"
+            options = ["--dataset", dataset, "--output", geometry]
+        else:
+            module = "scripts.prepare.geometry_pairs"
+            options = ["--dataset", dataset, "--input", geometry, "--output", ROOT / "data" / dataset / "bridge"]
     elif name == "infer":
         module = "unipoint.inference.bridge"
         options = ["--checkpoint", weights / "bridge.pt"]

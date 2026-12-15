@@ -2,7 +2,7 @@
 
 ## Follow one sample
 
-1. Start with the observation before repoint's fixed-count sampling and its complete fitted body mesh. For Bridge training, sample the observation and the mesh separately, normalize both in the measured frame, then reorder the sampled GT to the input with Hungarian matching. Body regression also uses the native fit parameters and vertex IDs. [Two-stage preprocessing](data.md)
+1. Start with a Stage 1 geometry archive containing the observation before repoint sampling and its complete fitted body mesh. Run `python run.py sample-pairs <dataset> --neutral-smpl /path/to/SMPL_NEUTRAL.pkl` after extracting it to `data/<dataset>/geometry/`. For Bridge training, sample the observation and the mesh separately, normalize both in the measured frame, then reorder the sampled GT to the input with Hungarian matching. Body regression also uses the native fit parameters and vertex IDs. [Two-stage preprocessing](data.md)
 2. At inference the Bridge takes the measured source at time 0. The three released models use a PointNet group tokenizer with 128 farthest-point centers and 32 neighbors per center, then a 24-block Transformer with width 768 and 12 heads. The decoder returns one clean XYZ prediction per input point. The DDPM sampler repeatedly updates points towards the time-1 endpoint. The M4Human recipe uses the zero-noise limit.
 3. A separate PointNet takes the restored cloud after subtracting its own mean and dividing by its maximum radius. The body head combines pooled features with known gender and predicts 6D joint rotations and ten shape coefficients. The body decoder and fixed vertex subset recover physical scale from the observed input and predicted cloud. Training the regressor uses clean training bodies. Test-time regression uses frozen weights.
 4. Testing records the clean-input reference, measured-input baseline and restored-cloud condition. MPJPE and vertex error subtract each body's own pelvis. PA-MPJPE also aligns rotation and uniform scale. All three are in millimeters. Optional refinement optimizes pose, shape, scale and translation against the restored points, starting from the saved regressor parameters.
@@ -67,6 +67,8 @@ The recorded metrics below use 50 Bridge sampling steps. The two columns for eac
 | M4Human | M4-033 | 19,938 | 97.96 | 97.27 | 123.29 | 122.99 |
 
 ## Ablations
+
+For data-preprocessing ablations, `sample-pairs` can vary the input sampling, template vertex sampling, point count and matching independently using the same geometry archive. Keep the other settings fixed and write each derived cache to a separate path. [Sampling controls](data.md#sampling-ablations) · [中文采样与匹配说明](sampling.zh-CN.md)
 
 | Command suffix after `python run.py ablate` | Parent | Intervention | Historical run |
 | --- | --- | --- | --- |
