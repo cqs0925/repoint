@@ -1,4 +1,4 @@
-# repoint
+# RePoint
 
 [![Front and side views of depth, LiDAR and mmWave point clouds over 50 diffusion steps](docs/demo/trajectory.gif?v=zoom-408)](https://cqs0925.github.io/repoint/demo/?v=zoom-408)
 
