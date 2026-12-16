@@ -25,7 +25,8 @@ python run.py export-geometry sloper4d --input data/upstream/SLOPER4D \
 ## M4Human
 
 1. Choose the authors’ **processed radar** download (about 50 GB). Extract it to `data/upstream/M4Human/rf3dpose_all/` so that `indeces.pkl.gz`, `radar_pc.lmdb`, `params.lmdb`, `calib.lmdb` and `indicator.lmdb` sit directly inside. [Dataset project](https://fanjunqiao.github.io/M4Human-site/) · [Official downloads](https://github.com/FanJunqiao/M4Human#clickrun-step-2-download-datasets)
-2. Run RePoint’s radar preprocessing. We use P3 actions 36–50 and the S2 cross-subject split. At stride 2, we merge the available radar returns at `t−1, t, t+1`, filter outliers, and pair the cloud with the calibrated body fit at `t`. The exporter maps that SMPL-X mesh to SMPL topology and writes the pair to `data/m4human/geometry/`.
+2. Run RePoint’s radar preprocessing. We use P3 actions 36–50 and the S2 cross-subject split. At stride 2, we merge the available radar returns at `t−1, t, t+1`, filter outliers, and use the calibrated SMPL-X fit at `t`.
+3. For point sampling, the exporter uses a fixed correspondence to map the posed surface to 6,890 SMPL vertex IDs and saves it in `data/m4human/geometry/`. For evaluation, we decode the original SMPL-X fits and compare 22 joints and all 10,475 vertices. [Native fit files](files.md#fitted-labels)
 
 ```bash
 python run.py export-geometry m4human --input data/upstream/M4Human/rf3dpose_all \
@@ -37,10 +38,10 @@ python run.py export-geometry m4human --input data/upstream/M4Human/rf3dpose_all
 
 | Used for | Local files | Source |
 | --- | --- | --- |
-| All three datasets, including training pairs from a Stage 1 ZIP | `assets/smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` | [SMPL v1.1](https://smpl.is.tue.mpg.de/) |
-| BEHAVE mesh | `assets/smplh/SMPLH_male.pkl` and `SMPLH_female.pkl` in the same folder | [SMPL-H](https://mano.is.tue.mpg.de/) |
-| SLOPER4D mesh | `assets/smpl/basicmodel_m_lbs_10_207_0_v1.1.0.pkl` | [SMPL v1.1](https://smpl.is.tue.mpg.de/) |
-| M4Human mesh | `assets/smplx/SMPLX_{MALE,FEMALE,NEUTRAL}.npz` | [SMPL-X](https://smpl-x.is.tue.mpg.de/) |
+| Neutral template for choosing training point IDs across datasets | `assets/smpl/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl` | [SMPL v1.1](https://smpl.is.tue.mpg.de/) |
+| BEHAVE evaluation GT (male or female SMPL-H) | `assets/smplh/SMPLH_male.pkl` and `SMPLH_female.pkl` in the same folder | [SMPL-H](https://mano.is.tue.mpg.de/) |
+| SLOPER4D evaluation GT (male SMPL) | `assets/smpl/basicmodel_m_lbs_10_207_0_v1.1.0.pkl` | [SMPL v1.1](https://smpl.is.tue.mpg.de/) |
+| M4Human evaluation GT (SMPL-X) | `assets/smplx/SMPLX_{MALE,FEMALE,NEUTRAL}.npz` | [SMPL-X](https://smpl-x.is.tue.mpg.de/) |
 
 For the M4Human export, copy `assets/transfer/` from the [reproduction bundle](reproduce.md#contents-of-the-transfer-directory), including `smplx_to_smpl_numeric.npz` and `metadata.json`. To build this directory from the original correspondence matrix, run `python -m scripts.prepare.projection --source /path/to/smplx_to_smpl.pkl --output-dir assets/transfer` before creating the directory.
 
@@ -48,8 +49,8 @@ For the M4Human export, copy `assets/transfer/` from the [reproduction bundle](r
 
 All three datasets use the same procedure on the saved geometry.
 
-1. **Input.** Use farthest-point sampling (FPS) to select the observed points. Repeat points when the observation is shorter than the training budget in the table above.
-2. **Target.** Independently use FPS on the neutral template to select the same number of body vertices. Read those same vertex IDs from every posed ground-truth mesh.
+1. **Input.** Use farthest-point sampling (FPS) to select the observed points. Repeat observed points when fewer than the requested number are available.
+2. **Target.** Independently use FPS on the neutral template to select the same number of body vertices. Read those IDs from each posed mesh. SMPL-H and SMPL share the vertex ordering. For SMPL-X, the exporter supplies the corresponding surface locations.
 3. **Match.** Normalize both clouds with the observation’s center and maximum radius. Hungarian matching minimizes total squared XYZ distance and reorders the target so that each input point has one corresponding target.
 
 ```bash

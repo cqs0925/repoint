@@ -4,7 +4,7 @@ Use this guide to inspect a sample or find the arrays behind an experiment. For 
 
 ## Geometry archives
 
-Each `stage1/repoint-stage1-<dataset>.zip` stores observations before repoint sampling and the corresponding full fitted mesh in meters. BEHAVE uses an SS-HMR depth view and a gender-specific SMPL-H fit. SLOPER4D uses SS-HMR LiDAR and male SMPL. M4Human uses filtered three-frame radar and the center frame's SMPL-X fit mapped to SMPL topology. See the [dataset guide](data.md) for split counts and [storage details](distribution.md) for point ranges and archive sizes.
+Each `stage1/repoint-stage1-<dataset>.zip` stores observations before repoint sampling and the corresponding full fitted mesh in meters. BEHAVE uses an SS-HMR depth view and a gender-specific SMPL-H fit. SLOPER4D uses SS-HMR LiDAR and male SMPL. M4Human uses filtered three-frame radar and the center frame's SMPL-X fit mapped to SMPL topology. See the [dataset guide](data.md) for preparation and [storage details](distribution.md) for record counts, point ranges and archive sizes.
 
 Let `F` be the number of records in a split and `R` the total number of observed points in it.
 
@@ -15,7 +15,7 @@ Let `F` be the number of records in a split and `R` the total number of observed
 | `<split>/records.jsonl` | One JSON object per observation. Use `source_index` to look up its upstream record. BEHAVE also records the sequence, time and camera. M4Human records the subject, action and contributing frames. |
 | `<split>/source_xyz.npy` | Concatenated observed XYZ, shaped `[R,3]`. BEHAVE stores float32. SLOPER4D and M4Human store float64. |
 | `<split>/source_offsets.npy` | Cumulative boundaries, `int64 [F+1]`. Use adjacent offsets to slice one cloud. |
-| `<split>/vertices.npy` | Full GT meshes, `float32 [F,6890,3]`, in the same frame as the observations. |
+| `<split>/vertices.npy` | Posed surfaces for point sampling, `float32 [F,6890,3]`, in the observation frame. For M4Human these contain the mapped SMPL-X surface. The [fitted labels](#fitted-labels) reproduce the 10,475-vertex evaluation mesh. |
 
 Read one sample from an extracted BEHAVE archive:
 
