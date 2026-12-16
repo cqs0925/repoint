@@ -6,7 +6,7 @@ Run commands from the repository root with [run.py](../run.py). Start with [data
 
 | File | Purpose |
 | --- | --- |
-| [README.md](../README.md) | Project overview, environment, reference results and commands. |
+| [README.md](../README.md) | Project overview, synchronized demo, environment and commands. |
 | [run.py](../run.py) | Dispatch preparation, training, inference, evaluation, refinement and visualization. |
 | [requirements.txt](../requirements.txt) | Install the pinned Python dependencies. |
 | [.gitignore](../.gitignore) | Keep data, trained checkpoints, runs and local environments outside the source repository. |
@@ -17,7 +17,7 @@ Run commands from the repository root with [run.py](../run.py). Start with [data
 | [demo/README.md](../demo/README.md), [make_input.py](../demo/make_input.py), [observed.npy](../demo/observed.npy) | Run the inference example or regenerate its 1,000-point synthetic observation. |
 | [trajectory.py](../demo/trajectory.py), [make_diffusion_demo.py](../demo/make_diffusion_demo.py) | Simulate the three sensors, record each model state and render front and side views against the original SMPL body. |
 | [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Layout, step and playback controls, and styling for the interactive diffusion viewer. |
-| [checkpoints/](demo/checkpoints/), [preview.gif](demo/preview.gif), [frames/manifest.json](demo/frames/manifest.json), [frames/](demo/frames/) | Six-panel README images, animated overview and per-sensor front and side frames indexed by step. |
+| [trajectory.mp4](demo/trajectory.mp4), [checkpoints/](demo/checkpoints/), [preview.gif](demo/preview.gif), [frames/manifest.json](demo/frames/manifest.json), [frames/](demo/frames/) | Scrubbable six-view video, six-panel source images, animated preview and per-view frames indexed by diffusion step. |
 
 ## Configuration files
 

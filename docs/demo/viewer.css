@@ -43,36 +43,18 @@ h1 {
 }
 .intro { margin: .55rem 0 1.25rem; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.075rem); }
 .viewer { margin: 0; border: 1px solid #cbd8df; border-radius: .85rem; background: white; overflow: hidden; }
-/* Sensor selection and synchronized orthographic projections. */
-.sensor-bar {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: .45rem 1rem; padding: .68rem 1.05rem; border-bottom: 1px solid var(--line);
-}
-#modality {
-  display: inline-flex; align-items: stretch; min-width: 0; margin: 0; padding: .18rem;
-  border: 1px solid #d3dee3; border-radius: .48rem; background: #eff4f6;
-}
-#modality label { position: relative; display: flex; cursor: pointer; }
-#modality input, .sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-#modality span {
-  display: grid; place-items: center; padding: .34rem .76rem; min-height: 2.1rem;
-  font-size: .9rem; border-radius: .3rem; color: #364f60; font-weight: 600;
-}
-#modality input:checked + span { color: white; background: #205780; }
-#modality input:focus-visible + span { outline: 2px solid #2d7aaa; outline-offset: 2px; }
-#modality label:hover input:not(:checked) + span { background: #e2ebef; }
-#support { margin: 0; color: var(--muted); font-size: .86rem; }
+/* Fixed sensor columns and camera rows share a single time step. */
 .stage { position: relative; background: #f6f9fa; }
-#frame { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-.panel { margin: 0; min-width: 0; text-align: center; }
-.panel + .panel { border-left: 1px solid #dbe3e7; }
-.panel figcaption { padding: .52rem .3rem 0; color: #445c6b; font-size: .9rem; font-weight: 600; }
-.image { height: clamp(13rem,min(48vw,43vh),27.5rem); min-width: 0; }
+#frame { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
+#frame td, #frame th { padding: 0; }
+#frame thead td, #frame tbody th { width: clamp(2.8rem, 6vw, 4.3rem); }
+#frame thead th { padding: .55rem .2rem; border-bottom: 1px solid var(--line); color: #304a5c; font-size: 1rem; font-weight: 650; }
+#frame tbody th { color: #435c6c; font-size: .9rem; font-weight: 550; }
+#frame tbody td { vertical-align: top; }
+#frame td + td { box-shadow: inset 1px 0 #e1e9ec; }
+#frame tbody tr + tr { border-top: 1px solid var(--line); }
+.image { height: clamp(8.5rem, 25vh, 16.5rem); }
 .image img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.pending .image { opacity: .42; }
 #load-status {
   position: absolute; left: 1rem; bottom: .65rem; margin: 0; padding: .3rem .6rem;
   border-radius: .3rem; color: var(--muted); background: #fffffff2; font-size: .84rem;
@@ -124,21 +106,28 @@ input[type=range]::-moz-range-thumb { height: .94rem; width: .94rem; border: 2px
   .masthead, main { width: calc(100% - 2rem); }
   .masthead { min-height: 3.25rem; }
   main { margin-top: 1.55rem; }
-  #modality { width: 100%; }
-  #modality label { flex: 1; }
-  #modality span { width: 100%; min-height: 2.55rem; padding-inline: .27rem; font-size: .82rem; }
-  .sensor-bar { padding: .65rem; }
-  #support { font-size: .8rem; }
+  #frame thead td, #frame tbody th { width: 2.3rem; }
+  #frame thead th { font-size: clamp(.74rem, 3.25vw, .9rem); padding: .42rem .12rem; }
+  #frame tbody th { font-size: .75rem; }
   .image { height: auto; aspect-ratio: 360 / 440; }
-  .panel figcaption { font-size: .82rem; }
   .controls { margin-top: .52rem; }
   .console { padding-inline: .9rem; }
   button { min-height: 2.5rem; }
   input[type=range] { height: 2.35rem; }
 }
+@media (max-width: 23rem) {
+  main { margin-top: 1rem; }
+  h1 { font-size: 1.85rem; }
+  .intro { margin-bottom: .9rem; }
+  .legend { gap: .25rem .65rem; font-size: .78rem; }
+  .control-line { gap: .36rem; white-space: nowrap; }
+  .control-line label { font-size: .9rem; }
+  .step-value { font-size: .8rem; }
+  #play { min-width: 0; padding-inline: .55rem; }
+}
 .embedded body { background: transparent; }
 .embedded .masthead, .embedded .intro { display: none; }
 .embedded h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .embedded main { margin: 0; width: 100%; }
-.embedded .image { max-height: 23rem; }
+.embedded .image { height: auto; aspect-ratio: 360 / 440; max-height: 16.5rem; }
 .embedded .credit { margin: .55rem 0 0; }

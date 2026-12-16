@@ -21,7 +21,7 @@ The three sensors observe the same synthetic SMPL pose. Each model receives 3,00
 | LiDAR | One noisy surface return from each of 3,000 occupied scan beams | SLOPER4D | 2,000 |
 | mmWave radar | 3,000 noisy XYZ returns over three sweeps across 84 occupied angular cells | M4Human | 500 |
 
-The demo runs inference at 3,000 points. The benchmark errors in the project README use each checkpoint’s original evaluation settings.
+The demo runs inference at 3,000 points. The [benchmark results](../docs/data.md#body-models-and-checkpoint-results) use each checkpoint’s original evaluation settings.
 
 From the repository root, provide the neutral SMPL model and place the three trained weights at `checkpoints/{behave,sloper4d,m4human}/bridge.pt`. The renderer uses Pillow with WebP support.
 
@@ -31,4 +31,11 @@ python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl \
 python -m http.server 8000 --directory docs
 ```
 
-Open [the local viewer](http://localhost:8000/demo/) to select a sensor and scrub both views. The `frames/` directory holds the per-view WebPs and manifest. The `checkpoints/` subdirectory of `docs/demo/` contains the six-panel images displayed in the GitHub README.
+Open [the local viewer](http://localhost:8000/demo/) and drag its step slider to update all six panels. The per-view WebPs are in `docs/demo/frames/`. Each image in `docs/demo/checkpoints/` combines the six views at one step.
+
+The GitHub README uses a native video player. To rebuild the attached video from those six-panel images, run this command from `docs/demo/`. Each step lasts 0.25 seconds and is independently seekable.
+
+```bash
+ffmpeg -framerate 4 -i checkpoints/step-%03d.webp -frames:v 51 -an \
+  -c:v libx264 -preset medium -crf 12 -g 1 -pix_fmt yuv420p -movflags +faststart trajectory.mp4
+```

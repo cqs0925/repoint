@@ -6,13 +6,10 @@
   const frame = select("frame");
   const status = select("load-status");
   const retry = select("retry");
-  const sensors = select("modality");
-  const options = [...sensors.querySelectorAll("input")];
-  const views = ["front", "side"];
+  const panels = Array.from(frame.querySelectorAll(".image"));
   const manifestUrl = new URL("frames/manifest.json", document.baseURI);
   const images = new Map();
   let modalities = new Map();
-  let modality;
   let target = 0;
   let revision = 0;
   let playing = false;
@@ -31,9 +28,9 @@
 
   function saveLocation() {
     clearTimeout(urlTimer);
-    if (!modality) return;
+    if (!modalities.size) return;
     const url = new URL(location.href);
-    url.searchParams.set("modality", modality.id);
+    url.searchParams.delete("modality");
     url.searchParams.set("step", target);
     if (url.href !== location.href) history.replaceState(null, "", url);
   }
@@ -50,7 +47,7 @@
       throw error;
     });
     images.set(path, loaded);
-    // Bound decoded imagery on small devices. Browsers may reuse their on-disk image cache.
+    // Keep enough decoded images for several six-view steps on small devices.
     if (images.size > 28) images.delete(images.keys().next().value);
     return loaded;
   }
@@ -63,39 +60,39 @@
     play.setAttribute("aria-label", value ? "Pause trajectory" : "Play trajectory");
   }
 
+  function loadPanel(panel, step) {
+    const sensor = modalities.get(panel.dataset.sensor);
+    return loadImage(sensor.frames[step], panel.dataset.view, sensor.label);
+  }
+
   function warmNext(step) {
-    if (navigator.connection?.saveData) return;
-    const next = modality.frames[step + 1];
-    if (next) for (const view of views) loadImage(next, view, modality.label).catch(() => {});
+    if (step >= Number(range.max) || navigator.connection?.saveData) return;
+    panels.forEach(panel => loadPanel(panel, step + 1).catch(() => {}));
   }
 
   async function show(step) {
     target = step;
     const requested = ++revision;
-    const item = modality.frames[step];
-    const last = modality.frames.length - 1;
+    const last = Number(range.max);
     range.value = step;
     range.setAttribute("aria-valuetext", `Step ${step} of ${last}`);
     range.style.setProperty("--progress", `${100 * step / last}%`);
-    select("step-now").textContent = step;
     frame.setAttribute("aria-busy", "true");
     retry.hidden = true;
     status.hidden = true;
     const pending = setTimeout(() => {
       if (requested === revision) {
-        frame.classList.add("pending");
-        status.textContent = `Loading ${modality.label}, step ${step}…`;
+        status.textContent = `Loading step ${step}…`;
         status.hidden = false;
       }
     }, 150);
     try {
-      const pair = await Promise.all(views.map(view => loadImage(item, view, modality.label)));
+      const loaded = await Promise.all(panels.map(panel => loadPanel(panel, step)));
       if (requested !== revision) return;
-      // Commit both projections before the browser paints the new step.
-      views.forEach((view, i) => select(view).replaceChildren(pair[i]));
-      frame.dataset.modality = modality.id;
+      // Decode the entire step before replacing its six images in the same paint.
+      panels.forEach((panel, index) => panel.replaceChildren(loaded[index]));
+      select("step-now").textContent = step;
       frame.dataset.step = step;
-      frame.classList.remove("pending");
       frame.setAttribute("aria-busy", "false");
       status.hidden = true;
       warmNext(step);
@@ -104,9 +101,8 @@
     } catch {
       if (requested !== revision) return;
       setPlaying(false);
-      frame.classList.add("pending");
       frame.setAttribute("aria-busy", "false");
-      status.textContent = `Could not load ${modality.label}, step ${step}.`;
+      status.textContent = `Could not load step ${step}.`;
       status.hidden = false;
       retry.hidden = false;
     } finally {
@@ -114,30 +110,11 @@
     }
   }
 
-  function choose(id) {
-    modality = modalities.get(id);
-    options.find(option => option.value === id).checked = true;
-    const points = Number(range.dataset.points).toLocaleString("en-US");
-    const count = modality.unique_returns;
-    let support = `${points} simulated points`;
-    if (count < Number(range.dataset.points)) {
-      support = `${count.toLocaleString("en-US")} distinct returns · ${points} input points`;
-    }
-    if (modality.scattering_cells) {
-      support += ` · ${modality.scattering_cells.toLocaleString("en-US")} scattering cells`;
-    }
-    select("support").textContent = support;
-    // A new sensor selection must never be shown above the old sensor's images.
-    for (const view of views) select(view).replaceChildren();
-  }
-
   function readLocation() {
     const params = new URLSearchParams(location.search);
-    const id = params.get("modality");
-    choose(modalities.has(id) ? id : "depth");
     const raw = params.get("step");
     const index = raw !== null && /^\d+$/.test(raw) ? Number(raw) : 0;
-    return show(Math.min(index, modality.frames.length - 1));
+    return show(Math.min(index, Number(range.max)));
   }
 
   async function initialize() {
@@ -152,19 +129,17 @@
         throw new Error("Invalid trajectory manifest");
       }
       const lookup = new Map(data.modalities.map(sensor => [sensor.id, sensor]));
-      for (const option of options) {
-        const sensor = lookup.get(option.value);
-        if (!sensor || !Number.isInteger(sensor.unique_returns) || sensor.unique_returns < 1 ||
-            sensor.unique_returns > data.points || !Array.isArray(sensor.frames) || sensor.frames.length !== data.steps + 1 ||
-            !sensor.frames.every((item, i) => item.step === i && views.every(view => typeof item[view] === "string" && item[view]))) {
+      for (const panel of panels) {
+        const sensor = lookup.get(panel.dataset.sensor);
+        const view = panel.dataset.view;
+        if (!sensor || !Array.isArray(sensor.frames) || sensor.frames.length !== data.steps + 1 ||
+            !sensor.frames.every((item, step) => item.step === step && typeof item[view] === "string" && item[view])) {
           throw new Error("Incomplete trajectory");
         }
       }
       modalities = lookup;
       range.max = data.steps;
-      range.dataset.points = data.points;
       select("step-end").textContent = data.steps;
-      sensors.disabled = false;
       range.disabled = false;
       play.disabled = false;
       setPlaying(false);
@@ -176,12 +151,6 @@
     }
   }
 
-  sensors.addEventListener("change", event => {
-    setPlaying(false);
-    choose(event.target.value);
-    show(target);
-    saveLocation();
-  });
   range.addEventListener("input", () => {
     setPlaying(false);
     show(Number(range.value));
@@ -195,10 +164,10 @@
       saveLocation();
     } else {
       setPlaying(true);
-      show(target === modality.frames.length - 1 ? 0 : target + 1);
+      show(target === Number(range.max) ? 0 : target + 1);
     }
   });
-  retry.addEventListener("click", () => modality ? show(target) : initialize());
+  retry.addEventListener("click", () => modalities.size ? show(target) : initialize());
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && playing) { setPlaying(false); saveLocation(); }
   });
