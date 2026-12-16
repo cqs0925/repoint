@@ -1,21 +1,5 @@
 # Prepare the datasets
 
-| Dataset | What RePoint observes | Train / validation / test records | Training points per cloud |
-| --- | --- | --- | ---: |
-| BEHAVE | One Kinect depth view of a person interacting with an object | 22,838 / — / 9,179 | 1,000 |
-| SLOPER4D | A LiDAR scan of a person moving outdoors | 22,840 / — / 9,788 | 2,000 |
-| M4Human | Sparse mmWave radar returns from a moving person | 74,140 / 5,104 / 19,938 | 500 |
-
-Stage 1 stores the observed cloud and full ground-truth mesh in the same frame, in meters. **Already have a Stage 1 ZIP?** Extract it as below and skip to [Build training pairs](#build-training-pairs).
-
-```bash
-dataset=behave  # or sloper4d or m4human
-mkdir -p "data/$dataset/geometry"
-unzip "repoint-stage1-$dataset.zip" -d "data/$dataset/geometry"
-```
-
-Set up the [Python environment](reproduce.md#install) and [body models](#body-models). Run RePoint commands from the repository root. If you already have the SS-HMR outputs, start at step 3 of the relevant dataset. On Slurm, run Python through `srun` in an allocation.
-
 ## BEHAVE
 
 1. Download the dated sequence archives with human fits, the calibration files and the Kinect configuration. Follow the BEHAVE toolkit’s directory layout. [Official downloads](https://virtualhumans.mpi-inf.mpg.de/behave/license.html) · [BEHAVE toolkit](https://github.com/xiexh20/behave-dataset)
