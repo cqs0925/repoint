@@ -72,7 +72,7 @@ The recorded metrics below use 50 Bridge sampling steps. The two columns for eac
 
 ## Ablations
 
-For data-preprocessing ablations, `sample-pairs` can vary the input sampling, template vertex sampling, point count and matching independently using the same geometry archive. Keep the other settings fixed and write each derived cache to a separate path. [Sampling controls](data.md#sampling-ablations)
+For data-preprocessing ablations, `sample-pairs` can vary the input sampling, template vertex sampling, point count and matching independently using the same geometry archive. Keep the other settings fixed and write each derived cache to a separate path. [Sampling controls](data.md#build-training-pairs)
 
 | Recipe after `python run.py ablate` | Change to the corresponding dataset recipe |
 | --- | --- |

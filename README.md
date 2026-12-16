@@ -13,7 +13,7 @@ On Linux with Python 3.10, CUDA 12.6 and a BF16-capable NVIDIA GPU, run `python 
 
 ## 3. Datasets
 
-We evaluate RePoint on BEHAVE, SLOPER4D and M4Human. See the [data guide](docs/data.md) for dataset statistics, preprocessing and checkpoint results.
+RePoint uses BEHAVE for depth, SLOPER4D for LiDAR and M4Human for mmWave radar. The [data guide](docs/data.md) covers downloads, body models and how to build training pairs.
 
 ## 4. Train and Eval
 

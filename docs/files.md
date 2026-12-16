@@ -4,7 +4,7 @@ Use this guide to inspect a sample or find the arrays behind an experiment. For 
 
 ## Geometry archives
 
-Each `stage1/repoint-stage1-<dataset>.zip` stores observations before repoint sampling and the corresponding full fitted mesh in meters. BEHAVE uses an SS-HMR depth view and a gender-specific SMPL-H fit. SLOPER4D uses SS-HMR LiDAR and male SMPL. M4Human uses filtered three-frame radar and the center frame's SMPL-X fit mapped to SMPL topology. Split counts, point ranges, and archive sizes are listed in [the data guide](data.md).
+Each `stage1/repoint-stage1-<dataset>.zip` stores observations before repoint sampling and the corresponding full fitted mesh in meters. BEHAVE uses an SS-HMR depth view and a gender-specific SMPL-H fit. SLOPER4D uses SS-HMR LiDAR and male SMPL. M4Human uses filtered three-frame radar and the center frame's SMPL-X fit mapped to SMPL topology. See the [dataset guide](data.md) for split counts and [storage details](distribution.md) for point ranges and archive sizes.
 
 Let `F` be the number of records in a split and `R` the total number of observed points in it.
 

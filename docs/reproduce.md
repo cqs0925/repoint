@@ -2,11 +2,9 @@
 
 ## Install
 
-On the destination, use Linux, Python 3.10 and a CUDA GPU with BF16 support. The reference environment uses Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. Run from a fresh checkout. Change the bundle path below to match your server.
+On the destination, use Linux, Python 3.10 and a CUDA GPU with BF16 support. The reference environment uses Python 3.10.21, PyTorch 2.6.0 and CUDA 12.6. Start with a fresh checkout.
 
 ```bash
-export BUNDLE=/data/repoint-reproduction
-(cd "$BUNDLE" && sha256sum -c SHA256SUMS)
 git clone https://github.com/cqs0925/repoint.git
 cd repoint
 
@@ -22,7 +20,11 @@ python -m pip check
 
 ## Run a benchmark
 
+Set the path to your reproduction bundle and verify it before running the benchmark.
+
 ```bash
+export BUNDLE=/data/repoint-reproduction
+(cd "$BUNDLE" && sha256sum -c SHA256SUMS)
 python run.py reproduce behave --bundle "$BUNDLE" --max-samples 1
 python run.py reproduce behave --bundle "$BUNDLE"
 ```
@@ -32,8 +34,6 @@ Use `sloper4d` or `m4human` in place of `behave` for the other benchmarks. On a 
 The first command checks one held-out frame, including the full 50-step sampler and 500-step refinement. The second runs the complete test split, using the released Bridge and regressor, seed 23 and batch size 32. Both use the per-frame native fits for measuring joint and vertex errors. BEHAVE applies the original test-time observation sampling rule. M4Human evaluates on the native 10,475-vertex SMPL-X body.
 
 Full-run metrics are in `runs/<dataset>/test/summary.json` and `runs/<dataset>/refine/summary.json`. For a prefix, look under `debug_first_000001/` in each output directory. At the end of a full run, the command prints each measured error alongside its archived value and difference in millimetres. The raw prediction is the `original_50` condition. Hardware and library differences can affect the last digits.
-
-The [checkpoint results table](data.md#body-models-and-checkpoint-results) lists the raw and refined errors for each complete test split.
 
 In an isolated checkout, the first 32 held-out observations of each dataset reproduced the archived full run’s restored points and all three raw per-frame metrics exactly. After 500 fitting steps, the largest absolute difference in the three batch means was 0.02211 mm (BEHAVE), 0.01016 mm (SLOPER4D) and below 0.000001 mm (M4Human).
 
@@ -47,7 +47,7 @@ python run.py test behave --repoint-checkpoint runs/behave/train/ema.pt \
   --regressor-checkpoint runs/behave/regressor/final.pt --output-dir runs/behave/retrained-test
 ```
 
-The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. Saved geometry stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same geometry archive. [Sampling and ablation commands](data.md#sampling-ablations)
+The preparation step creates both `data/<dataset>/bridge/` (sampled, normalized, matched pairs) and `data/<dataset>/clean/` (regressor training data). The BEHAVE and SLOPER4D training recipes load their released pretraining parents. M4Human trains from scratch on P3 actions 36–50, S2, three-frame fusion and stride 2. Saved geometry stores mesh vertices in float32. A near tie can produce a different Hungarian assignment at the same numerical cost. Retraining also has stochastic variation. To change the input sampling, target sampling, point budget or assignment, start from the same geometry archive. [Build training pairs](data.md#build-training-pairs)
 
 ## Contents of the transfer directory
 
