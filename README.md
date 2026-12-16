@@ -1,10 +1,8 @@
 # repoint
 
-https://github.com/user-attachments/assets/9f67ed37-926e-47e6-80ed-65185aa481c8
+[![Front and side views of depth, LiDAR and mmWave point clouds over 50 diffusion steps](docs/demo/trajectory.gif)](https://cqs0925.github.io/repoint/demo/?v=aligned-2000)
 
-Drag the timeline from the measured input (step 0) to the reconstruction (step 50). From left to right, the front and side views show BEHAVE depth (4,000 points), SLOPER4D LiDAR (1,000 points), and M4Human mmWave radar (500 points). The gray mesh shows the ground-truth body for each recording.
-
-[Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/)
+Each front/side pair shows a measured input and its reconstruction over the gray ground-truth body. From left to right, the inputs are depth (2,000 points), LiDAR (1,000) and mmWave radar (500). [Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/?v=aligned-2000).
 
 ## 1. Overview
 

@@ -16,8 +16,8 @@ Run commands from the repository root with [run.py](../run.py). Start with [data
 | [pretraining.md](pretraining.md), [workflows.md](workflows.md) | Synthetic pretraining, downstream training, testing, fitting and ablations. |
 | [demo/README.md](../demo/README.md), [make_input.py](../demo/make_input.py), [observed.npy](../demo/observed.npy) | Run the inference example or regenerate its 1,000-point synthetic observation. |
 | [trajectory.py](../demo/trajectory.py), [make_diffusion_demo.py](../demo/make_diffusion_demo.py), [encode_readme_video.py](../demo/encode_readme_video.py) | Generate observations of one synthetic pose, record each model state and render or encode the optional local example in `runs/synthetic-demo/`. |
-| [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Play the published video or select an exact diffusion step in the browser. |
-| [trajectory.mp4](demo/trajectory.mp4) | The measured six-view video. Each sensor has a front and a side view, with 4,000 depth, 1,000 LiDAR and 500 mmWave points. |
+| [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Play the six views or select an exact diffusion step in the browser. |
+| [trajectory.gif](demo/trajectory.gif), [trajectory.mp4](demo/trajectory.mp4) | The GIF loops in the README. The MP4 contains the same 51 frames for exact-step playback in the viewer. |
 
 ## Configuration files
 

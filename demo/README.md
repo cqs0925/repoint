@@ -1,11 +1,11 @@
-# Diffusion video
+# Diffusion animation
 
-The repository video shows three measured test observations. Each pair of panels shows the same sample from the front and side, with its fitted ground-truth body in gray. Step 0 shows the measured points. Steps 1–50 show the successive states from the corresponding trained model. [Watch the video](https://cqs0925.github.io/repoint/demo/)
+The README animation shows three measured test observations. Each pair of panels shows the same sample from the front and side, with its fitted ground-truth body in gray. Step 0 shows the measured points. Steps 1–50 show the successive states from the corresponding trained model. [Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/?v=aligned-2000)
 
 | Sensor | Dataset and test row | Points | Observation |
 | --- | --- | ---: | --- |
-| Depth camera | BEHAVE 44 | 4,000 | Farthest-point sampling from 113,920 person-masked Kinect depth pixels |
-| LiDAR | SLOPER4D 2 | 1,000 | Farthest-point sampling from 1,024 recorded LiDAR points |
+| Depth camera | BEHAVE 44 | 2,000 | Farthest-point sampling from 113,920 person-masked Kinect depth pixels |
+| LiDAR | SLOPER4D 6,870 | 1,000 | Farthest-point sampling from 1,024 recorded LiDAR points |
 | mmWave radar | M4Human 2,433 | 500 | Distinct radar returns from frames 231–233 of a badminton action |
 
 ## Quick-start observation

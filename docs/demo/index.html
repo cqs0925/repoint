@@ -14,18 +14,18 @@
     <header>
       <a href="https://github.com/cqs0925/repoint">RePoint on GitHub</a>
       <h1>Diffusion trajectories</h1>
-      <p>Front and side views of measured depth (4,000 points), LiDAR (1,000) and mmWave radar (500). Gray shows the ground-truth body.</p>
+      <p>Front and side views of measured depth (2,000 points), LiDAR (1,000) and mmWave radar (500). Gray shows the ground-truth body.</p>
     </header>
-    <video id="trajectory" src="trajectory.mp4" width="2160" height="588" controls playsinline preload="metadata"
+    <video id="trajectory" src="trajectory.mp4?v=aligned-2000" width="2160" height="448" controls playsinline preload="metadata"
            aria-label="Six synchronized views from observation at step zero to reconstruction at step fifty">
-      <a href="trajectory.mp4">Download the trajectory (MP4)</a>
+      <a href="trajectory.gif">View the animated GIF</a>
     </video>
     <div id="exact-controls" hidden>
       <label for="step">Diffusion step</label>
       <output id="step-now" for="step">0 / 50</output>
       <input id="step" type="range" min="0" max="50" step="1" value="0">
     </div>
-    <footer><a href="trajectory.mp4" download>Download MP4</a></footer>
+    <footer><a href="trajectory.gif" download>Download GIF</a></footer>
   </main>
 </body>
 </html>
