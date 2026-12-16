@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Follow 50 diffusion steps on measured depth, LiDAR and mmWave point clouds, each shown from the front and side.">
   <title>Diffusion trajectories · RePoint</title>
-  <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="viewer.css?v=metric-v1">
   <script src="viewer.js" defer></script>
 </head>
 <body>
@@ -14,18 +14,18 @@
     <header>
       <a href="https://github.com/cqs0925/repoint">RePoint on GitHub</a>
       <h1>Diffusion trajectories</h1>
-      <p>Front and side views of measured depth (2,000 points), LiDAR (1,000) and mmWave radar (500). Gray shows the ground-truth body.</p>
+      <p>Front and side views of measured depth (2,000 points), LiDAR (1,000) and mmWave radar (500). Gray shows the ground-truth body. The 0.5 m scale bar applies to every view.</p>
     </header>
-    <video id="trajectory" src="trajectory.mp4?v=zoom-408" width="2160" height="696" controls playsinline preload="metadata"
+    <video id="trajectory" src="trajectory.mp4?v=metric-v1" width="2160" height="788" controls playsinline preload="metadata"
            aria-label="Six synchronized views from observation at step zero to reconstruction at step fifty">
-      <a href="trajectory.gif?v=zoom-408">View the animated GIF</a>
+      <a href="trajectory.gif?v=metric-v1">View the animated GIF</a>
     </video>
     <div id="exact-controls" hidden>
       <label for="step">Diffusion step</label>
       <output id="step-now" for="step">0 / 50</output>
       <input id="step" type="range" min="0" max="50" step="1" value="0">
     </div>
-    <footer><a href="trajectory.gif?v=zoom-408" download>Download GIF</a></footer>
+    <footer><a href="trajectory.gif?v=metric-v1" download>Download GIF</a></footer>
   </main>
 </body>
 </html>

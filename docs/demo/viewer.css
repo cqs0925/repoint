@@ -6,7 +6,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { width: min(100% - 3rem, 96rem); margin: 2.5rem auto; }
+main { width: 100%; max-width: 2160px; margin: 2.5rem auto; }
+header, #exact-controls, footer { margin-inline: clamp(.65rem, 1.75vw, 1.5rem); }
 header { margin-bottom: 1.8rem; }
 h1 { margin: .7rem 0 .38rem; font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.04em; }
 p { margin: 0; color: #506374; line-height: 1.5; }
@@ -20,8 +21,8 @@ footer { margin-top: .6rem; font-size: .9rem; }
 :focus-visible { outline: 2px solid #306482; outline-offset: 3px; }
 [hidden], .embedded header, .embedded footer { display: none !important; }
 .embedded main { width: 100%; margin: 0; }
-.embedded #exact-controls { padding-inline: .75rem; }
+.embedded #exact-controls { margin-inline: .75rem; }
 @media (max-width: 40rem) {
-  main { width: calc(100% - 1.5rem); margin: 1.3rem auto; }
+  main { margin: 1.3rem auto; }
   header { margin-bottom: 1rem; }
 }
