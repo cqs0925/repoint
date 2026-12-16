@@ -1,8 +1,8 @@
 # repoint
 
-[![Front and side views of depth, LiDAR and mmWave point clouds over 50 diffusion steps](docs/demo/trajectory.gif)](https://cqs0925.github.io/repoint/demo/?v=aligned-2000)
+[![Front and side views of depth, LiDAR and mmWave point clouds over 50 diffusion steps](docs/demo/trajectory.gif?v=zoom-408)](https://cqs0925.github.io/repoint/demo/?v=zoom-408)
 
-Each front/side pair shows a measured input and its reconstruction over the gray ground-truth body. From left to right, the inputs are depth (2,000 points), LiDAR (1,000) and mmWave radar (500). [Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/?v=aligned-2000).
+Each front/side pair shows a measured input and its reconstruction over the gray ground-truth body. From left to right, the inputs are depth (2,000 points), LiDAR (1,000) and mmWave radar (500). [Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/?v=zoom-408).
 
 ## 1. Overview
 
