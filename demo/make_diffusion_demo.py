@@ -1,8 +1,8 @@
-"""Build the public two-view diffusion figure and its 51-step interactive frames.
+"""Render two views of each simulated sensor at diffusion steps 0 through 50.
 
 From the repository root:
     python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl \
-        --checkpoints checkpoints --output docs/demo
+        --checkpoints checkpoints --output runs/synthetic-demo
 """
 import argparse
 import json
@@ -148,7 +148,7 @@ def font(size, bold=False):
 
 
 def contact_sheet(output, step, *, video=False):
-    # The public README shows all sensors simultaneously, with common row and column labels.
+    # The synthetic contact sheet shares row and column labels across views.
     width, left, col, row = 860, 67, 254, 263
     top = 100 if video else 46
     footer = top + 2 * row + 9
@@ -200,7 +200,7 @@ def main():
     inputs.add_argument("--smpl", type=Path, help="Neutral SMPL model for the synthetic pose")
     inputs.add_argument("--traces-dir", type=Path, help="Local recordings from python -m demo.trajectory")
     parser.add_argument("--checkpoints", type=Path, default=Path("checkpoints"))
-    parser.add_argument("--output", type=Path, default=Path("docs/demo"))
+    parser.add_argument("--output", type=Path, default=Path("runs/synthetic-demo"))
     parser.add_argument("--device", help="Inference device; defaults to CUDA when available, otherwise CPU")
     args = parser.parse_args()
     mesh, faces, clouds, metadata = read_traces(args)

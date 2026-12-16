@@ -15,9 +15,9 @@ Run commands from the repository root with [run.py](../run.py). Start with [data
 | [distribution.md](distribution.md), [reproduce.md](reproduce.md) | Archive contents, sizes and checksums, and how to run the release on a new server. |
 | [pretraining.md](pretraining.md), [workflows.md](workflows.md) | Synthetic pretraining, downstream training, testing, fitting and ablations. |
 | [demo/README.md](../demo/README.md), [make_input.py](../demo/make_input.py), [observed.npy](../demo/observed.npy) | Run the inference example or regenerate its 1,000-point synthetic observation. |
-| [trajectory.py](../demo/trajectory.py), [make_diffusion_demo.py](../demo/make_diffusion_demo.py) | Simulate the three sensors, record each model state and render front and side views against the original SMPL body. |
-| [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Layout, step and playback controls, and styling for the interactive diffusion viewer. |
-| [encode_readme_video.py](../demo/encode_readme_video.py), [trajectory.mp4](demo/trajectory.mp4), [checkpoints/](demo/checkpoints/), [preview.gif](demo/preview.gif), [frames/manifest.json](demo/frames/manifest.json), [frames/](demo/frames/) | Scrubbable six-view video, six-panel source images, animated preview and per-view frames indexed by diffusion step. |
+| [trajectory.py](../demo/trajectory.py), [make_diffusion_demo.py](../demo/make_diffusion_demo.py), [encode_readme_video.py](../demo/encode_readme_video.py) | Generate observations of one synthetic pose, record each model state and render or encode the optional local example in `runs/synthetic-demo/`. |
+| [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Play the published video or select an exact diffusion step in the browser. |
+| [trajectory.mp4](demo/trajectory.mp4) | The measured six-view video. Each sensor has a front and a side view, with 4,000 depth, 1,000 LiDAR and 500 mmWave points. |
 
 ## Configuration files
 

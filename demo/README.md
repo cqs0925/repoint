@@ -1,4 +1,14 @@
-# Quick-start observation
+# Diffusion video
+
+The repository video shows three measured test observations. Each pair of panels shows the same sample from the front and side, with its fitted ground-truth body in gray. Step 0 shows the measured points. Steps 1–50 show the successive states from the corresponding trained model. [Watch the video](https://cqs0925.github.io/repoint/demo/)
+
+| Sensor | Dataset and test row | Points | Observation |
+| --- | --- | ---: | --- |
+| Depth camera | BEHAVE 44 | 4,000 | Farthest-point sampling from 113,920 person-masked Kinect depth pixels |
+| LiDAR | SLOPER4D 2 | 1,000 | Farthest-point sampling from 1,024 recorded LiDAR points |
+| mmWave radar | M4Human 2,433 | 500 | Distinct radar returns from frames 231–233 of a badminton action |
+
+## Quick-start observation
 
 `observed.npy` contains 1,000 normalized XYZ points from a procedurally constructed upright figure. The generator samples the visible halves of ellipsoids, adds deterministic noise and normalizes by the observed centroid and maximum radius. It uses no dataset records or parametric body assets. Use the file to check inference. For evaluation on real measurements, use the dataset commands in the [training and evaluation guide](../docs/workflows.md).
 
@@ -11,30 +21,13 @@ python run.py infer behave --input demo/observed.npy --output runs/demo/restored
 
 Rebuild the input with `python demo/make_input.py` from the repository root.
 
-## Rebuild the diffusion viewer
+## Optional synthetic example
 
-The three sensors observe the same synthetic SMPL pose. Each model receives 3,000 XYZ points. Step 0 is the simulated observation and steps 1–50 are the actual reverse-diffusion states (DDPM, seed 23). The front and side views project the same state with fixed cameras and a shared spatial scale.
-
-| Sensor | Simulated observation | Bridge checkpoint | Training point count |
-| --- | --- | --- | ---: |
-| Depth camera | One noisy surface return from each of 3,000 occupied depth pixels | BEHAVE | 1,000 |
-| LiDAR | One noisy surface return from each of 3,000 occupied scan beams | SLOPER4D | 2,000 |
-| mmWave radar | 3,000 noisy XYZ returns over three sweeps across 84 occupied angular cells | M4Human | 500 |
-
-The demo runs inference at 3,000 points. The [benchmark results](../docs/data.md#body-models-and-checkpoint-results) use each checkpoint’s original evaluation settings.
-
-From the repository root, provide the neutral SMPL model and place the three trained weights at `checkpoints/{behave,sloper4d,m4human}/bridge.pt`. The renderer uses Pillow with WebP support.
+To experiment with the effect of sensor geometry on one pose, the simulator generates 3,000 points per sensor from a shared SMPL body and runs 50 diffusion steps. Provide the neutral SMPL model, the three released bridge checkpoints in `checkpoints/{behave,sloper4d,m4human}/bridge.pt`, Pillow with WebP support, and FFmpeg.
 
 ```bash
-python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl \
-  --checkpoints checkpoints --output docs/demo
-python -m http.server 8000 --directory docs
-```
-
-Open [the local viewer](http://localhost:8000/demo/) and drag its step slider to update all six panels. The per-view WebPs are in `docs/demo/frames/`. Each image in `docs/demo/checkpoints/` combines the six views at one step.
-
-The GitHub README uses a native video player. With FFmpeg on your path, run this command from the repository root to rebuild the MP4. Each step lasts 0.25 seconds and is independently seekable.
-
-```bash
+python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl --checkpoints checkpoints
 python -m demo.encode_readme_video
 ```
+
+Open `runs/synthetic-demo/trajectory.mp4` to view this run. The same directory contains the per-view frames, six-panel images and animated preview.

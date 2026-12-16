@@ -1,8 +1,8 @@
 # repoint
 
-https://github.com/user-attachments/assets/b085cd05-46a4-4c0a-941e-8f9806b54ab3
+https://github.com/user-attachments/assets/9f67ed37-926e-47e6-80ed-65185aa481c8
 
-Drag the video timeline to scrub all six views together, from the observation (step 0) to the reconstruction (step 50). Columns show depth, LiDAR and mmWave radar, with 3,000 points per sensor. The top row shows the front and the bottom row shows the side of the same SMPL body.
+Drag the timeline from the measured input (step 0) to the reconstruction (step 50). From left to right, the front and side views show BEHAVE depth (4,000 points), SLOPER4D LiDAR (1,000 points), and M4Human mmWave radar (500 points). The gray mesh shows the ground-truth body for each recording.
 
 [Select an exact diffusion step](https://cqs0925.github.io/repoint/demo/)
 

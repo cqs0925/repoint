@@ -1,4 +1,4 @@
-"""Build the GitHub README's six-view, seekable H.264 video from the rendered WebPs."""
+"""Encode the optional synthetic six-view example from its rendered WebP frames."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -9,7 +9,7 @@ from demo.make_diffusion_demo import STEPS, contact_sheet
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--directory", type=Path, default=Path("docs/demo"),
+    parser.add_argument("--directory", type=Path, default=Path("runs/synthetic-demo"),
                         help="Directory containing frames/ and receiving trajectory.mp4")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable with libx264")
     args = parser.parse_args()
