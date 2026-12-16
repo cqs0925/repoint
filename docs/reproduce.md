@@ -33,13 +33,9 @@ The first command checks one held-out frame, including the full 50-step sampler 
 
 Full-run metrics are in `runs/<dataset>/test/summary.json` and `runs/<dataset>/refine/summary.json`. For a prefix, look under `debug_first_000001/` in each output directory. At the end of a full run, the command prints each measured error alongside its archived value and difference in millimetres. The raw prediction is the `original_50` condition. Hardware and library differences can affect the last digits.
 
-| Dataset | Test frames | Raw MPJPE / PA-MPJPE / PVE (mm) | Refined MPJPE / PA-MPJPE / PVE (mm) |
-| --- | ---: | --- | --- |
-| BEHAVE | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
-| SLOPER4D | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
-| M4Human | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
+The [checkpoint results table](data.md#body-models-and-checkpoint-results) lists the raw and refined errors for each complete test split.
 
-In an isolated checkout, the first 32 held-out observations of each dataset reproduced the archived full run’s restored points and all three raw per-frame metrics exactly. After 500 fitting steps, the largest absolute difference in the three batch means was 0.02211 mm (BEHAVE), 0.01016 mm (SLOPER4D) and below 0.000001 mm (M4Human). The table above gives the archived full-test results.
+In an isolated checkout, the first 32 held-out observations of each dataset reproduced the archived full run’s restored points and all three raw per-frame metrics exactly. After 500 fitting steps, the largest absolute difference in the three batch means was 0.02211 mm (BEHAVE), 0.01016 mm (SLOPER4D) and below 0.000001 mm (M4Human).
 
 ## Retrain from saved geometry
 

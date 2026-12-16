@@ -10,6 +10,18 @@ Each record pairs the observed point cloud before sampling with the full ground-
 
 The three ZIPs total 12.05 GiB. See [archive sizes and checksums](distribution.md) and [setup and directory layout](reproduce.md).
 
+## Body models and checkpoint results
+
+Download the body model for each dataset from its official model website. The table reports full-test errors in millimetres for each released `bridge.pt` and `regressor.pt` pair. M4Human uses the native 10,475-vertex SMPL-X mesh for evaluation and the mapped 6,890-vertex mesh for sampling training points.
+
+| Dataset | Body model used for evaluation | Test frames | Raw MPJPE / PA-MPJPE / PVE (mm) | Refined MPJPE / PA-MPJPE / PVE (mm) |
+| --- | --- | ---: | --- | --- |
+| BEHAVE | SMPL-H (male and female) | 9,179 | 58.27 / 48.91 / 73.20 | 45.74 / 38.61 / 57.11 |
+| SLOPER4D | SMPL v1.1 (male) | 9,788 | 20.41 / 16.96 / 24.70 | 15.62 / 13.55 / 19.45 |
+| M4Human | SMPL-X (male, female, neutral) | 19,938 | 97.96 / 66.48 / 123.29 | 97.27 / 65.99 / 122.99 |
+
+The README commands use `behave`. For the other datasets, substitute `sloper4d` or `m4human`. Replace `/data/repoint-reproduction` with the directory containing your data, labels, body models and checkpoints. See the [reproduction guide](reproduce.md#run-a-benchmark) for the evaluation procedure.
+
 ## Package the observation and the complete mesh
 
 Each record contains a variable-length cloud of observed XYZ points and the complete ground-truth mesh in the same coordinate frame, in metres. For BEHAVE and SLOPER4D the input is the saved SS-HMR observation, before repoint's fixed-count sampling. M4Human uses the fused, filtered radar observation for its center frame. Every packaged mesh has 6,890 vertices in SMPL order.
