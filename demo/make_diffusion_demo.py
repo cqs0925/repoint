@@ -147,16 +147,23 @@ def font(size, bold=False):
         return ImageFont.load_default(size=size)
 
 
-def contact_sheet(output, step):
+def contact_sheet(output, step, *, video=False):
     # The public README shows all sensors simultaneously, with common row and column labels.
-    width, left, col, row, top = 860, 67, 254, 263, 46
+    width, left, col, row = 860, 67, 254, 263
+    top = 100 if video else 46
     footer = top + 2 * row + 9
-    canvas = Image.new("RGB", (width, footer + 49), PAPER)
+    # A native control bar can cover 40 CSS pixels even on a 320-pixel phone.
+    bottom = 117 if video else 49
+    canvas = Image.new("RGB", (width, footer + bottom), PAPER)
     draw = ImageDraw.Draw(canvas)
-    heading, row_label, step_label = font(18, True), font(14, True), font(15, True)
+    heading = font(24 if video else 18, True)
+    row_label = font(18 if video else 14, True)
+    heading_y = top - 23 if video else top/2
+    step_y = 29 if video else footer + 23
+    step_label = font(35 if video else 15, True)
     for c, (mode, (label, _)) in enumerate(MODALITIES.items()):
         x = left + c * col
-        draw.text((x + col/2, top/2), label, fill=INK, font=heading, anchor="mm")
+        draw.text((x + col/2, heading_y), label, fill=INK, font=heading, anchor="mm")
         for r, (view, angle) in enumerate(VIEWS.items()):
             with Image.open(output / "frames" / mode / view / f"step-{step:03}.webp") as frame:
                 small = frame.resize((214, 262), Image.Resampling.LANCZOS)
@@ -167,8 +174,7 @@ def contact_sheet(output, step):
     draw.line((left, top-1, width-24, top-1), fill=RULE)
     draw.line((left, top+row, width-24, top+row), fill=RULE)
     draw.line((24, footer, width-24, footer), fill=RULE)
-    y = footer + 23
-    draw.text((width / 2, y), f"Diffusion step  {step:02} / {STEPS}",
+    draw.text((width / 2, step_y), f"Diffusion step  {step:02} / {STEPS}",
               fill=INK, font=step_label, anchor="mm")
     return canvas
 

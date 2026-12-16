@@ -1,6 +1,6 @@
 # repoint
 
-https://github.com/user-attachments/assets/e24fd5ff-21da-4ccc-9828-b11d1c42a458
+https://github.com/user-attachments/assets/b085cd05-46a4-4c0a-941e-8f9806b54ab3
 
 Drag the video timeline to scrub all six views together, from the observation (step 0) to the reconstruction (step 50). Columns show depth, LiDAR and mmWave radar, with 3,000 points per sensor. The top row shows the front and the bottom row shows the side of the same SMPL body.
 

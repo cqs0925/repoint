@@ -33,9 +33,8 @@ python -m http.server 8000 --directory docs
 
 Open [the local viewer](http://localhost:8000/demo/) and drag its step slider to update all six panels. The per-view WebPs are in `docs/demo/frames/`. Each image in `docs/demo/checkpoints/` combines the six views at one step.
 
-The GitHub README uses a native video player. To rebuild the attached video from those six-panel images, run this command from `docs/demo/`. Each step lasts 0.25 seconds and is independently seekable.
+The GitHub README uses a native video player. With FFmpeg on your path, run this command from the repository root to rebuild the MP4. Each step lasts 0.25 seconds and is independently seekable.
 
 ```bash
-ffmpeg -framerate 4 -i checkpoints/step-%03d.webp -frames:v 51 -an \
-  -c:v libx264 -preset medium -crf 12 -g 1 -pix_fmt yuv420p -movflags +faststart trajectory.mp4
+python -m demo.encode_readme_video
 ```
