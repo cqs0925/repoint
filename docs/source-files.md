@@ -15,9 +15,9 @@ Run commands from the repository root with [run.py](../run.py). Start with [data
 | [distribution.md](distribution.md), [reproduce.md](reproduce.md) | Archive contents, sizes and checksums, and how to run the release on a new server. |
 | [pretraining.md](pretraining.md), [workflows.md](workflows.md) | Synthetic pretraining, downstream training, testing, fitting and ablations. |
 | [demo/README.md](../demo/README.md), [make_input.py](../demo/make_input.py), [observed.npy](../demo/observed.npy) | Run the inference example or regenerate its 1,000-point synthetic observation. |
-| [make_diffusion_demo.py](../demo/make_diffusion_demo.py) | Recreate the visual demonstration from the Bridge checkpoint and a neutral SMPL body. |
+| [trajectory.py](../demo/trajectory.py), [make_diffusion_demo.py](../demo/make_diffusion_demo.py) | Simulate the three sensors, record each model state and render front and side views against the original SMPL body. |
 | [index.html](demo/index.html), [viewer.js](demo/viewer.js), [viewer.css](demo/viewer.css) | Layout, step and playback controls, and styling for the interactive diffusion viewer. |
-| [preview.gif](demo/preview.gif), [frames/manifest.json](demo/frames/manifest.json), [frames/](demo/frames/) | Animated README preview and the ordered rendered image for each step, including the initial observation. |
+| [checkpoints/](demo/checkpoints/), [preview.gif](demo/preview.gif), [frames/manifest.json](demo/frames/manifest.json), [frames/](demo/frames/) | Six-panel README images, animated overview and per-sensor front and side frames indexed by step. |
 
 ## Configuration files
 

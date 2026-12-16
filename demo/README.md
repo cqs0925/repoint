@@ -13,14 +13,22 @@ Rebuild the input with `python demo/make_input.py` from the repository root.
 
 ## Rebuild the diffusion viewer
 
-The viewer uses a depth observation simulated from an original SMPL pose. Its 51 frames show that observation, followed by each update of the released BEHAVE Bridge with seed 23. The model and mesh share one normalization and camera view. The renderer uses Pillow with WebP support.
+The three sensors observe the same synthetic SMPL pose. Each model receives 3,000 XYZ points. Step 0 is the simulated observation and steps 1–50 are the actual reverse-diffusion states (DDPM, seed 23). The front and side views project the same state with fixed cameras and a shared spatial scale.
 
-From the repository root, supply your neutral SMPL model and the trained checkpoint.
+| Sensor | Simulated observation | Bridge checkpoint | Training point count |
+| --- | --- | --- | ---: |
+| Depth camera | One noisy surface return from each of 3,000 occupied depth pixels | BEHAVE | 1,000 |
+| LiDAR | One noisy surface return from each of 3,000 occupied scan beams | SLOPER4D | 2,000 |
+| mmWave radar | 3,000 noisy XYZ returns over three sweeps across 84 occupied angular cells | M4Human | 500 |
+
+The demo runs inference at 3,000 points. The benchmark errors in the project README use each checkpoint’s original evaluation settings.
+
+From the repository root, provide the neutral SMPL model and place the three trained weights at `checkpoints/{behave,sloper4d,m4human}/bridge.pt`. The renderer uses Pillow with WebP support.
 
 ```bash
 python -m demo.make_diffusion_demo --smpl /path/to/neutral.pkl \
-  --checkpoint checkpoints/behave/bridge.pt --output docs/demo
+  --checkpoints checkpoints --output docs/demo
 python -m http.server 8000 --directory docs
 ```
 
-Open [the local viewer](http://localhost:8000/demo/) to scrub through the generated frames.
+Open [the local viewer](http://localhost:8000/demo/) to select a sensor and scrub both views. The `frames/` directory holds the per-view WebPs and manifest. The `checkpoints/` subdirectory of `docs/demo/` contains the six-panel images displayed in the GitHub README.
